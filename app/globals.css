@@ -855,3 +855,5 @@ button { font: inherit; cursor: pointer; }
 }
 
 .hero-visual img { object-position: 35% center; }
+
+.cta-rocket { width: 96px; height: 96px; object-fit: contain; margin-bottom: 6px; filter: drop-shadow(0 6px 18px rgba(142,240,138,.35)); }

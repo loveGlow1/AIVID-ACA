@@ -176,7 +176,7 @@ export default function Home() {
           </div>
 
           <div className="panel cta-panel">
-            <span className="cta-icon">🚀</span>
+            <img className="cta-rocket" src="/rocket.png" alt="" width="96" height="96" />
             <h3>Start Your AI Journey Right Now!</h3>
             <p>Join creators, filmmakers and entrepreneurs using AI.</p>
             <Link href="/dashboard" className="btn btn-primary">Get Started Today →</Link>
