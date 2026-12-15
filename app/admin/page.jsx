@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Icon from "@/components/Icon";
+import { useLive } from "@/lib/live";
 import { naira, fmtDuration, slugify, safeName, uploadWithProgress, readVideoDuration, LIFETIME_DAYS } from "@/lib/academy";
 import "../dashboard/dashboard.css";
 import "./admin.css";
@@ -73,6 +74,9 @@ export default function Admin() {
   }, [supabase, router]);
 
   useEffect(() => { load(); }, [load]);
+
+  // new payments, uploads and edits appear without refreshing
+  useLive(supabase, ["academy_orders", "academy_courses", "academy_lessons", "academy_packages", "academy_package_courses"], () => state === "ok" && load());
 
   const open = courses.find((c) => c.id === openId);
   useEffect(() => {
@@ -366,6 +370,7 @@ export default function Admin() {
 
       <section className="adm-card">
         <h2>Recent orders</h2>
+        <p className="muted">{orders.filter((o) => o.status === "paid").length} paid · {naira(orders.filter((o) => o.status === "paid").reduce((s, o) => s + o.amount_ngn, 0))} in the latest {orders.length} orders. Updates live.</p>
         {orders.length === 0 && <p className="muted">No orders yet.</p>}
         <div className="dx-file-list">
           {orders.map((o) => (

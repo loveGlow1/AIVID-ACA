@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Icon from "@/components/Icon";
+import { useLive } from "@/lib/live";
 import { naira, fmtDate, daysLeft, isLifetime, fmtDuration, fmtTotal, downloadPrivate, safeName } from "@/lib/academy";
 
 const TABS = [
@@ -55,7 +56,7 @@ export default function CoursePlayer({
   const [reviewMsg, setReviewMsg] = useState("");
   const [dlMsg, setDlMsg] = useState("");
 
-  const lesson = lessons[idx];
+  const lesson = lessons[Math.min(idx, Math.max(lessons.length - 1, 0))];
   const active = access?.active;
   const totalSeconds = lessons.reduce((s, l) => s + (l.duration_seconds || 0), 0);
   const myReview = reviews.find((r) => r.user_id === user.id);
@@ -97,6 +98,7 @@ export default function CoursePlayer({
     setReviews(r || []);
   };
   useEffect(() => { loadSocial(); /* eslint-disable-next-line */ }, [course.id]);
+  useLive(supabase, ["academy_reviews"], loadSocial);
 
   // progress
   const save = (completed) => {

@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Icon from "@/components/Icon";
 import CoursePlayer from "@/components/CoursePlayer";
+import { useLive } from "@/lib/live";
+import { supportUrl } from "@/lib/payments";
 import { naira, fmtDate, daysLeft, isLifetime, thumbUrl, safeName, downloadPrivate, FALLBACK_THUMBS } from "@/lib/academy";
 import "./dashboard.css";
 
@@ -45,17 +47,27 @@ export default function Dashboard() {
   const [selectedId, setSelectedId] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [dlMsg, setDlMsg] = useState("");
+  const [orders, setOrders] = useState([]);
+  const [packageNames, setPackageNames] = useState({});
+  const [now, setNow] = useState(() => Date.now());
+  const [query, setQuery] = useState("");
+  const [bellOpen, setBellOpen] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
+  const [pw, setPw] = useState("");
+  const [settingsMsg, setSettingsMsg] = useState("");
 
   const load = useCallback(async () => {
     const { data: { user: u } } = await supabase.auth.getUser();
     if (!u) return router.replace("/login");
     setUser(u);
-    const [c, l, p, pr, a] = await Promise.all([
+    const [c, l, p, pr, a, o, pk] = await Promise.all([
       supabase.from("academy_courses").select("*").eq("published", true).order("created_at"),
       supabase.from("academy_lessons").select("*").order("position"),
       supabase.from("academy_purchases").select("*").order("purchased_at", { ascending: false }),
       supabase.from("academy_progress").select("*"),
-      supabase.from("academy_admins").select("user_id").maybeSingle()
+      supabase.from("academy_admins").select("user_id").maybeSingle(),
+      supabase.from("academy_orders").select("id,reference,kind,package_id,course_id,amount_ngn,status,paid_at").order("created_at", { ascending: false }),
+      supabase.from("academy_packages").select("id,title")
     ]);
     const err = c.error || l.error || p.error || pr.error;
     if (err) setLoadError(err.message);
@@ -64,10 +76,19 @@ export default function Dashboard() {
     setPurchases(p.data || []);
     setProgress(Object.fromEntries((pr.data || []).map((r) => [r.lesson_id, r])));
     setIsAdmin(!!a.data);
+    setOrders(o.data || []);
+    setPackageNames(Object.fromEntries((pk.data || []).map((x) => [x.id, x.title])));
     setLoading(false);
   }, [supabase, router]);
 
   useEffect(() => { load(); }, [load]);
+
+  // stay live: purchases, courses, lessons, progress, orders and plans refresh on their own
+  useLive(supabase, ["academy_purchases", "academy_courses", "academy_lessons", "academy_progress", "academy_orders", "academy_packages"], load);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30000); // re-check expiry every 30 s
+    return () => clearInterval(id);
+  }, []);
 
   const displayName = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Creator";
 
@@ -85,15 +106,54 @@ export default function Dashboard() {
         m[p.course_id] = { expiresAt: p.expires_at };
       }
     });
-    Object.values(m).forEach((a) => (a.active = new Date(a.expiresAt) > new Date()));
+    Object.values(m).forEach((a) => (a.active = new Date(a.expiresAt).getTime() > now));
     return m;
-  }, [purchases]);
+  }, [purchases, now]);
 
   const purchasedCourses = courses.filter((c) => accessByCourse[c.id]);
   const selected =
     purchasedCourses.find((c) => c.id === selectedId) ||
     purchasedCourses.find((c) => accessByCourse[c.id].active) ||
     purchasedCourses[0];
+
+  // search across live courses and lessons
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    const out = [];
+    courses.forEach((c) => {
+      const hit = `${c.title} ${c.description || ""}`.toLowerCase().includes(q);
+      if (hit) {
+        const a = accessByCourse[c.id];
+        out.push({ key: `c-${c.id}`, title: c.title, sub: a?.active ? "Your course" : a ? "Access ended" : "Course", open: () => (a ? openCourse(c.id) : router.push(`/courses/${c.slug}`)) });
+      }
+    });
+    lessons.forEach((l) => {
+      if (!l.title.toLowerCase().includes(q)) return;
+      const c = courses.find((x) => x.id === l.course_id);
+      if (!c) return;
+      const a = accessByCourse[c.id];
+      out.push({ key: `l-${l.id}`, title: l.title, sub: `Lesson · ${c.title}`, open: () => (a ? openCourse(c.id) : router.push(`/courses/${c.slug}`)) });
+    });
+    return out.slice(0, 8);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, courses, lessons, accessByCourse]);
+
+  // notifications come straight from the student's purchases: expiring soon / just ended
+  const alerts = useMemo(() => {
+    const out = [];
+    courses.forEach((c) => {
+      const a = accessByCourse[c.id];
+      if (!a) return;
+      const left = Math.ceil((new Date(a.expiresAt).getTime() - Math.max(now, Date.now())) / 86400000);
+      if (a.active && !isLifetime(a.expiresAt) && left <= 5) {
+        out.push({ key: `soon-${c.id}`, title: `${c.title} ends in ${left} day${left === 1 ? "" : "s"}`, sub: `Access until ${fmtDate(a.expiresAt)}`, cta: "Renew", href: `/checkout?kind=course&id=${c.id}` });
+      } else if (!a.active && -left <= 14) {
+        out.push({ key: `ended-${c.id}`, title: `${c.title} access has ended`, sub: `Ended ${fmtDate(a.expiresAt)}`, cta: "Buy again", href: `/checkout?kind=course&id=${c.id}` });
+      }
+    });
+    return out;
+  }, [courses, accessByCourse, now]);
 
   const go = (label) => {
     if (label !== activeTab) window.history.pushState(null, "", `#${SLUGS[label] || "dashboard"}`);
@@ -116,6 +176,27 @@ export default function Dashboard() {
   };
   const onProgress = (lessonId, patch) =>
     setProgress((prev) => ({ ...prev, [lessonId]: { ...prev[lessonId], lesson_id: lessonId, ...patch } }));
+
+  async function saveName(e) {
+    e.preventDefault();
+    setSettingsMsg("");
+    const name = (nameDraft || displayName).trim();
+    if (name.length < 2) return setSettingsMsg("Enter your name.");
+    const { data, error } = await supabase.auth.updateUser({ data: { full_name: name } });
+    if (error) return setSettingsMsg(error.message);
+    setUser(data.user);
+    setSettingsMsg("Name saved.");
+  }
+
+  async function savePassword(e) {
+    e.preventDefault();
+    setSettingsMsg("");
+    if (pw.length < 8) return setSettingsMsg("Use at least 8 characters.");
+    const { error } = await supabase.auth.updateUser({ password: pw });
+    if (error) return setSettingsMsg(error.message);
+    setPw("");
+    setSettingsMsg("Password changed.");
+  }
 
   async function logOut() {
     await supabase.auth.signOut();
@@ -167,11 +248,47 @@ export default function Dashboard() {
         </nav>
 
         <div className="dx-search">
-          <input placeholder="Search tutorials..." aria-label="Search tutorials" />
+          <input
+            placeholder="Search tutorials..."
+            aria-label="Search tutorials"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+          />
           <Icon name="search" size={18} />
+          {query.trim().length > 0 && (
+            <div className="dx-pop dx-results" role="listbox">
+              {results.length === 0 && <p className="dx-pop-empty">No tutorials match “{query.trim()}”.</p>}
+              {results.map((r) => (
+                <button key={r.key} onClick={() => { setQuery(""); r.open(); }}>
+                  <strong>{r.title}</strong>
+                  <small>{r.sub}</small>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        <button className="dx-bell" aria-label="Notifications"><Icon name="bell" size={22} /></button>
+        <div className="dx-bellwrap">
+          <button className="dx-bell" aria-label="Notifications" onClick={() => setBellOpen((v) => !v)}>
+            <Icon name="bell" size={22} />
+            {alerts.length > 0 && <i>{alerts.length}</i>}
+          </button>
+          {bellOpen && (
+            <div className="dx-pop dx-alerts">
+              <h4>Notifications</h4>
+              {alerts.length === 0 && <p className="dx-pop-empty">You&apos;re all caught up.</p>}
+              {alerts.map((a) => (
+                <div className="dx-alert" key={a.key}>
+                  <div><strong>{a.title}</strong><small>{a.sub}</small></div>
+                  {a.href
+                    ? <Link href={a.href} onClick={() => setBellOpen(false)}>{a.cta}</Link>
+                    : <button onClick={() => { setBellOpen(false); a.open(); }}>{a.cta}</button>}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
         <div className="dx-user">
           <span className="avatar">{displayName[0]?.toUpperCase()}</span>
@@ -341,6 +458,10 @@ export default function Dashboard() {
                       <div>
                         <h3>{c?.title || "Course"}</h3>
                         <p>Bought {fmtDate(p.purchased_at)} · {live ? (isLifetime(p.expires_at) ? "lifetime access" : `expires ${fmtDate(p.expires_at)}`) : `expired ${fmtDate(p.expires_at)}`}</p>
+                        {(() => {
+                          const o = orders.find((x) => x.id === p.order_id);
+                          return o ? <p className="dx-ref">{o.kind === "package" ? `${packageNames[o.package_id] || "Plan"} · ` : ""}{naira(o.amount_ngn)} · ref {o.reference}</p> : null;
+                        })()}
                       </div>
                       <span className={live ? "dx-pill ok" : "dx-pill off"}>{live ? "Active" : "Expired"}</span>
                     </div>
@@ -354,7 +475,19 @@ export default function Dashboard() {
             <section>
               <span className="section-label">HELP</span>
               <h1 className="dx-h1">Support</h1>
-              <p className="muted">Need help with a course or a payment? Support contact details will be added here.</p>
+              <p className="muted">Questions about a course or a payment? Contact support and quote your email and the payment reference below.</p>
+              <a className="dx-solid-btn" href={supportUrl}>Contact support</a>
+              <h3 className="dx-sub">Your details</h3>
+              <div className="dx-file-list">
+                <div className="dx-file"><div><h3>Account email</h3><p>{user?.email}</p></div></div>
+                {orders.filter((o) => o.status === "paid").slice(0, 5).map((o) => (
+                  <div className="dx-file" key={o.id}>
+                    <div><h3>{o.kind === "package" ? packageNames[o.package_id] || "Plan" : "Course"} · {naira(o.amount_ngn)}</h3><p className="dx-ref">ref {o.reference}</p></div>
+                    <span className="dx-pill ok">Paid</span>
+                  </div>
+                ))}
+                {orders.filter((o) => o.status === "paid").length === 0 && <p className="muted">No payments yet.</p>}
+              </div>
             </section>
           )}
 
@@ -362,10 +495,18 @@ export default function Dashboard() {
             <section>
               <span className="section-label">ACCOUNT</span>
               <h1 className="dx-h1">Settings</h1>
+              {settingsMsg && <p className="dx-ok" role="status">{settingsMsg}</p>}
               <div className="dx-file-list">
-                <div className="dx-file"><div><h3>Name</h3><p>{displayName}</p></div></div>
                 <div className="dx-file"><div><h3>Email</h3><p>{user?.email}</p></div></div>
               </div>
+              <form className="dx-form" onSubmit={saveName}>
+                <label>Your name<input value={nameDraft || displayName} onChange={(e) => setNameDraft(e.target.value)} maxLength={80} /></label>
+                <button className="dx-solid-btn">Save name</button>
+              </form>
+              <form className="dx-form" onSubmit={savePassword}>
+                <label>New password<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} minLength={8} autoComplete="new-password" placeholder="At least 8 characters" /></label>
+                <button className="dx-outline-btn">Change password</button>
+              </form>
             </section>
           )}
         </main>
