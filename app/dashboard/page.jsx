@@ -270,7 +270,7 @@ export default function Dashboard() {
               <div className="dx-course-grid">
                 {purchasedCourses.map((c) => {
                   const a = accessByCourse[c.id];
-                  const img = thumbUrl(supabase, c.thumbnail_path);
+                  const img = thumbUrl(supabase, c.thumbnail_path) || FALLBACK_THUMBS[c.slug];
                   return (
                     <article className="dx-course" key={c.id}>
                       {img ? <img src={img} alt={c.title} /> : <div className="dx-course-ph"><Icon name="play" size={30} /></div>}

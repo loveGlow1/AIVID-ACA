@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { publicClient } from "@/lib/supabase/public";
-import { naira, fmtDuration, fmtTotal, LIFETIME_DAYS } from "@/lib/academy";
+import { naira, fmtDuration, fmtTotal, LIFETIME_DAYS, FALLBACK_THUMBS } from "@/lib/academy";
 
 export const revalidate = 60;
 
@@ -34,6 +34,9 @@ export default async function CoursePage({ params }) {
   const previewUrl = course.preview_path
     ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/academy-previews/${course.preview_path}`
     : null;
+  const cover = course.thumbnail_path
+    ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/academy-thumbs/${course.thumbnail_path}`
+    : FALLBACK_THUMBS[course.slug] || null;
   const total = lessons.reduce((s, l) => s + (l.duration_seconds || 0), 0);
 
   return (
@@ -59,10 +62,12 @@ export default async function CoursePage({ params }) {
         <h1>{course.title}</h1>
         {course.description && <p className="cp-desc">{course.description}</p>}
 
+        {!previewUrl && cover && <img className="cp-cover" src={cover} alt={course.title} />}
+
         {previewUrl && (
           <section className="cp-block">
             <h2>Watch a free preview</h2>
-            <video className="cp-video" src={previewUrl} controls playsInline preload="metadata" />
+            <video className="cp-video" src={previewUrl} poster={cover || undefined} controls playsInline preload="metadata" />
           </section>
         )}
 
