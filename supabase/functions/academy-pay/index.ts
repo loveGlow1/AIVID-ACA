@@ -69,8 +69,17 @@ async function checkout(req: Request) {
 
   // price always comes from the database, never from the browser
   const table = kind === "course" ? "academy_courses" : "academy_packages";
-  const { data: item } = await sb.from(table).select("id, title, price_ngn, published").eq("id", id).maybeSingle();
+  const cols = kind === "package" ? "id, title, price_ngn, published, scope" : "id, title, price_ngn, published";
+  const { data: item } = await sb.from(table).select(cols).eq("id", id).maybeSingle();
   if (!item || !item.published) throw new HttpError(404, "That item isn't available.");
+
+  // never sell a plan that would unlock nothing (for example if its courses were deleted)
+  if (kind === "package") {
+    const r = item.scope === "all"
+      ? await sb.from("academy_courses").select("id", { count: "exact", head: true }).eq("published", true)
+      : await sb.from("academy_package_courses").select("course_id", { count: "exact", head: true }).eq("package_id", id);
+    if ((r.count ?? 0) === 0) throw new HttpError(409, "This plan isn't available right now. Please check back soon.");
+  }
 
   const site = (Deno.env.get("SITE_URL") || "https://aivid-aca.vercel.app").replace(/\/$/, "");
 

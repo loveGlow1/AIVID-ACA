@@ -10,12 +10,17 @@ export const revalidate = 60; // refresh published courses/packages every minute
 async function loadCatalogue() {
   const sb = publicClient();
   if (!sb) return { packages: {}, slugs: {} };
-  const [pk, co] = await Promise.all([
-    sb.from("academy_packages").select("id,title,price_ngn").eq("published", true),
-    sb.from("academy_courses").select("title,slug").eq("published", true)
+  const [pk, co, pc] = await Promise.all([
+    sb.from("academy_packages").select("id,title,price_ngn,scope").eq("published", true),
+    sb.from("academy_courses").select("title,slug").eq("published", true),
+    sb.from("academy_package_courses").select("package_id")
   ]);
+  const linked = new Set((pc.data || []).map((r) => r.package_id));
+  const hasCourses = (co.data || []).length > 0;
   const packages = {};
-  (pk.data || []).forEach((p) => (packages[p.title.trim().toLowerCase()] = p));
+  // a plan with no course behind it is treated as unavailable, so nobody can pay for nothing
+  (pk.data || []).filter((p) => (p.scope === "all" ? hasCourses : linked.has(p.id)))
+    .forEach((p) => (packages[p.title.trim().toLowerCase()] = p));
   const slugs = {};
   (co.data || []).forEach((c) => (slugs[c.title.trim().toLowerCase()] = c.slug));
   return { packages, slugs };
@@ -48,7 +53,8 @@ const TAG_ICONS = {
   trophy: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a3 3 0 0 0 4 2.8M16 6h4v1a3 3 0 0 1-4 2.8M12 13v4M8 21h8M10 17h4",
   flame: "M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z",
   gem: "M6 4h12l4 5-10 12L2 9zM2 9h20M9 4l3 5 3-5M12 9v12",
-  bolt: "M13 2L4 14h7l-1 8 9-12h-7z"
+  bolt: "M13 2L4 14h7l-1 8 9-12h-7z",
+  compass: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z"
 };
 
 function TagIcon({ name, size = 13 }) {
@@ -61,6 +67,10 @@ function TagIcon({ name, size = 13 }) {
 
 // What each plan unlocks. Prices shown here are the fallback until the matching package is published.
 const plans = [
+  {
+    name: "Discovery Plan", price: 5000, featured: false, icon: "compass", caption: "One-time payment",
+    items: ["A first look at AI video: the AI Video Discovery intro course", "7 days access"]
+  },
   {
     name: "Starter Plan", price: 15950, featured: false, icon: "bolt", caption: "One-time payment",
     items: ["Core AI video fundamentals: the AI Movie Starter course (Video + PDF)", "31 days access"]
