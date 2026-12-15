@@ -17,10 +17,24 @@ const categories = [
 ];
 
 const courses = [
-  { title: "AI Movie Magic", desc: "Create blockbuster movies using AI.", price: "₦25,960", tag: "BEST SELLER", image: "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800" },
-  { title: "AI Video Mastery", desc: "Master professional AI video creation.", price: "₦30,600", tag: "POPULAR", image: "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=800" },
-  { title: "Complete AI Video Bundle", desc: "All essential tutorials in one package.", price: "₦300,000", tag: "BEST VALUE", image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=800" }
+  { title: "AI Movie Magic", desc: "Create blockbuster movies using AI.", price: "₦25,960", tag: "Best Seller", tagIcon: "trophy", rating: "4.9 (2.5k reviews)", image: "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800" },
+  { title: "AI Video Mastery", desc: "Master professional AI video creation.", price: "₦30,600", tag: "Popular", tagIcon: "flame", rating: "4.9 (1.8k reviews)", image: "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=800" },
+  { title: "Complete AI Video Bundle", desc: "All essential tutorials in one package.", price: "₦300,000", tag: "Best Value", tagIcon: "gem", rating: "4.9 (3.2k reviews)", image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=800" }
 ];
+
+const TAG_ICONS = {
+  trophy: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a3 3 0 0 0 4 2.8M16 6h4v1a3 3 0 0 1-4 2.8M12 13v4M8 21h8M10 17h4",
+  flame: "M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z",
+  gem: "M6 4h12l4 5-10 12L2 9zM2 9h20M9 4l3 5 3-5M12 9v12"
+};
+
+function TagIcon({ name }) {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={TAG_ICONS[name]} />
+    </svg>
+  );
+}
 
 const plans = [
   { name: "Starter Plan", price: "₦15,950", items: ["Video + PDF", "Lifetime access"], cta: "Buy Now", featured: false },
@@ -131,12 +145,14 @@ export default function Home() {
               <article className="course-card" key={course.title}>
                 <div className="course-image">
                   <img src={course.image} alt={course.title} />
-                  <span className="course-tag">{course.tag}</span>
+                  <span className="course-tag"><TagIcon name={course.tagIcon} />{course.tag}</span>
+                  <span className="course-doc" aria-hidden="true">▤</span>
                   <span className="play-button">▶</span>
                 </div>
                 <div className="course-info">
                   <h3>{course.title}</h3>
                   <p>{course.desc}</p>
+                  <div className="course-rating"><span>★</span> {course.rating}</div>
                   <div className="course-bottom">
                     <strong>{course.price}</strong>
                     <Link href="/dashboard" className="btn btn-primary">Buy Now →</Link>
