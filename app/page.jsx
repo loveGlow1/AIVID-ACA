@@ -69,11 +69,11 @@ function TagIcon({ name, size = 13 }) {
 const plans = [
   {
     name: "Discovery Plan", price: 5000, featured: false, icon: "compass", caption: "One-time payment",
-    items: ["A first look at AI video: the AI Video Discovery intro course", "7 days access"]
+    items: ["Core AI video fundamentals: how the tools work, prompts and your first videos", "7 days access"]
   },
   {
     name: "Starter Plan", price: 15950, featured: false, icon: "bolt", caption: "One-time payment",
-    items: ["Core AI video fundamentals: the AI Movie Starter course (Video + PDF)", "31 days access"]
+    items: ["The AI Movie Starter course: create cinematic AI movies (Video + PDF)", "31 days access"]
   },
   {
     name: "Complete Course", price: 30600, featured: true, icon: null, caption: "Best value for creators",
