@@ -9,6 +9,17 @@ import CoursePlayer from "@/components/CoursePlayer";
 import { naira, fmtDate, daysLeft, isLifetime, thumbUrl, safeName, downloadPrivate, FALLBACK_THUMBS } from "@/lib/academy";
 import "./dashboard.css";
 
+// Tabs live in the URL hash so the browser's Back and Forward buttons move between them.
+const SLUGS = {
+  "Dashboard": "dashboard", "Featured Courses": "featured", "My Courses": "my-courses",
+  "Downloads": "downloads", "Purchases": "purchases", "Support": "support", "Settings": "settings"
+};
+const tabFromHash = () => {
+  if (typeof window === "undefined") return "Dashboard";
+  const slug = window.location.hash.replace("#", "");
+  return Object.keys(SLUGS).find((k) => SLUGS[k] === slug) || "Dashboard";
+};
+
 const MENU = [
   ["home", "Dashboard"],
   ["star", "Featured Courses"],
@@ -84,7 +95,20 @@ export default function Dashboard() {
     purchasedCourses.find((c) => accessByCourse[c.id].active) ||
     purchasedCourses[0];
 
-  const go = (label) => { setActiveTab(label); setSidebarOpen(false); };
+  const go = (label) => {
+    if (label !== activeTab) window.history.pushState(null, "", `#${SLUGS[label] || "dashboard"}`);
+    setActiveTab(label);
+    setSidebarOpen(false);
+    window.scrollTo(0, 0);
+  };
+
+  // follow the hash on first load and on Back / Forward
+  useEffect(() => {
+    setActiveTab(tabFromHash());
+    const onPop = () => { setActiveTab(tabFromHash()); setSidebarOpen(false); };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const openCourse = (id) => {
     if (id === null) return go("My Courses");
     setSelectedId(id);
@@ -129,18 +153,17 @@ export default function Dashboard() {
     <div className="dx">
       <header className="dx-topbar">
         <button className="dx-burger" onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="Menu">☰</button>
-        <Link href="/" className="brand">
+        <Link href="/dashboard" className="brand">
           <span className="brand-icon">▶</span>
           <span>AI Video<br />Academy</span>
         </Link>
 
         <nav className="dx-nav">
-          <Link href="/" className="pill">Home</Link>
+          <button className={activeTab === "Dashboard" ? "pill" : ""} onClick={() => go("Dashboard")}>Home</button>
           <button onClick={() => go("Featured Courses")}>Courses <Icon name="chevron" size={14} /></button>
           <button onClick={() => go("My Courses")}>My Library</button>
-          <Link href="/#pricing">Pricing</Link>
-          <Link href="/#about">About</Link>
-          <Link href="/#footer">Support</Link>
+          <Link href="/plans">Pricing</Link>
+          <button onClick={() => go("Support")}>Support</button>
         </nav>
 
         <div className="dx-search">
@@ -175,7 +198,7 @@ export default function Dashboard() {
             <span className="dx-crown">♛</span>
             <h3>Go Premium</h3>
             <p>Get unlimited access to all AI video tutorials.</p>
-            <Link href="/#pricing" className="dx-solid-btn">Upgrade Now →</Link>
+            <Link href="/plans" className="dx-solid-btn">Upgrade Now →</Link>
           </div>
         </aside>
 

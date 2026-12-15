@@ -7,6 +7,12 @@ export async function middleware(request) {
   const { pathname } = request.nextUrl;
   const isProtected = pathname.startsWith("/dashboard") || pathname.startsWith("/admin");
   const isAuthPage = pathname === "/login";
+  const isHome = pathname === "/";
+
+  // Public home page: anonymous visitors (no session cookie) pass straight through, with no extra lookup.
+  if (isHome && !request.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"))) {
+    return NextResponse.next();
+  }
 
   // Auth not configured: keep protected pages locked rather than open.
   if (!url || !key) {
@@ -40,7 +46,7 @@ export async function middleware(request) {
     to.search = `?next=${encodeURIComponent(pathname)}`;
     return NextResponse.redirect(to);
   }
-  if (isAuthPage && user) {
+  if ((isAuthPage || isHome) && user) {
     const to = request.nextUrl.clone();
     to.pathname = "/dashboard";
     to.search = "";
@@ -50,5 +56,5 @@ export async function middleware(request) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*", "/login"]
+  matcher: ["/", "/dashboard/:path*", "/admin/:path*", "/login"]
 };

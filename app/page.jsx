@@ -1,31 +1,15 @@
 import Link from "next/link";
 import { publicClient } from "@/lib/supabase/public";
 import { naira } from "@/lib/academy";
+import { loadCatalogue, buildPlanCards } from "@/lib/plans";
+import TagIcon from "@/components/TagIcon";
+import PricingSection from "@/components/PricingSection";
 import Motion from "@/components/Motion";
 
 export const revalidate = 60; // refresh published courses/packages every minute
 
 // Prices and buy links come from the published packages in the database (matched by title),
 // so the price a visitor sees is always the price Paystack charges.
-async function loadCatalogue() {
-  const sb = publicClient();
-  if (!sb) return { packages: {}, slugs: {} };
-  const [pk, co, pc] = await Promise.all([
-    sb.from("academy_packages").select("id,title,price_ngn,scope").eq("published", true),
-    sb.from("academy_courses").select("title,slug").eq("published", true),
-    sb.from("academy_package_courses").select("package_id")
-  ]);
-  const linked = new Set((pc.data || []).map((r) => r.package_id));
-  const hasCourses = (co.data || []).length > 0;
-  const packages = {};
-  // a plan with no course behind it is treated as unavailable, so nobody can pay for nothing
-  (pk.data || []).filter((p) => (p.scope === "all" ? hasCourses : linked.has(p.id)))
-    .forEach((p) => (packages[p.title.trim().toLowerCase()] = p));
-  const slugs = {};
-  (co.data || []).forEach((c) => (slugs[c.title.trim().toLowerCase()] = c.slug));
-  return { packages, slugs };
-}
-
 const features = [
   ["▶", "Video Tutorials", "100+ lessons"],
   ["▤", "PDF Guides", "Step-by-step"],
@@ -49,52 +33,9 @@ const showcase = [
   { title: "Complete AI Video Bundle", desc: "All essential tutorials in one package.", tier: "Premium Bundle", tag: "Best Value", tagIcon: "gem", image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=800" }
 ];
 
-const TAG_ICONS = {
-  trophy: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a3 3 0 0 0 4 2.8M16 6h4v1a3 3 0 0 1-4 2.8M12 13v4M8 21h8M10 17h4",
-  flame: "M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z",
-  gem: "M6 4h12l4 5-10 12L2 9zM2 9h20M9 4l3 5 3-5M12 9v12",
-  bolt: "M13 2L4 14h7l-1 8 9-12h-7z",
-  compass: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z"
-};
-
-function TagIcon({ name, size = 13 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={TAG_ICONS[name]} />
-    </svg>
-  );
-}
-
-// What each plan unlocks. Prices shown here are the fallback until the matching package is published.
-const plans = [
-  {
-    name: "Discovery Plan", price: 5000, featured: false, icon: "compass", caption: "One-time payment",
-    items: ["Core AI video fundamentals: how the tools work, prompts and your first videos", "7 days access"]
-  },
-  {
-    name: "Starter Plan", price: 15950, featured: false, icon: "bolt", caption: "One-time payment",
-    items: ["The AI Movie Starter course: create cinematic AI movies (Video + PDF)", "31 days access"]
-  },
-  {
-    name: "Complete Course", price: 30600, featured: true, icon: null, caption: "Best value for creators",
-    items: ["Full access to AI Movie Starter & AI Video Mastery + resources", "31 days access"]
-  },
-  {
-    name: "Premium Bundle", price: 300000, featured: false, icon: "gem", caption: "One-time payment · lifetime access",
-    items: [
-      "Everything in Complete Course + the Complete AI Video Bundle",
-      "Bonuses, templates & priority support",
-      "Lifetime access (instead of 31 days)"
-    ]
-  }
-];
-
 export default async function Home() {
   const { packages: live, slugs } = await loadCatalogue();
-  const planCards = plans.map((p) => {
-    const pkg = live[p.name.toLowerCase()];
-    return { ...p, price: naira(pkg ? pkg.price_ngn : p.price), href: pkg ? `/checkout?kind=package&id=${pkg.id}` : null };
-  });
+  const planCards = buildPlanCards(live);
 
   return (
     <div className="site">
@@ -217,39 +158,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <section className="section pr-section" id="pricing">
-          <div className="pr-glow" aria-hidden="true" />
-          <div className="pr-heading" data-reveal>
-            <h2>Simple, Transparent Pricing</h2>
-            <p>Choose the perfect plan to master AI video generation and storytelling</p>
-          </div>
-
-          <div className="pr-grid">
-            {planCards.map((p, i) => (
-              <div className={p.featured ? "pr-card featured" : "pr-card"} key={p.name} data-reveal style={{ "--d": `${i * 140}ms` }}>
-                {p.featured && <span className="pr-badge">MOST POPULAR</span>}
-                <div className={p.icon ? "pr-title" : "pr-title center"}>
-                  {p.icon && <span className="pr-icon"><TagIcon name={p.icon} size={20} /></span>}
-                  <h3>{p.name}</h3>
-                </div>
-                <div className={p.featured ? "pr-price center" : "pr-price"}>{p.price}</div>
-                <p className={p.featured ? "pr-caption center" : "pr-caption"}>{p.caption}</p>
-                <hr />
-                <ul className="pr-list">
-                  {p.items.map((i) => (
-                    <li key={i}>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
-                      <span>{i}</span>
-                    </li>
-                  ))}
-                </ul>
-                {p.href
-                  ? <Link href={p.href} className={p.featured ? "btn btn-primary pr-btn" : "btn btn-outline pr-btn"}>Enrol Now</Link>
-                  : <span className={p.featured ? "btn btn-primary pr-btn soon-solid" : "btn btn-outline pr-btn soon"}>Currently unavailable</span>}
-              </div>
-            ))}
-          </div>
-        </section>
+        <PricingSection planCards={planCards} />
 
         <section className="section duo" id="about">
           <div className="panel" data-reveal>

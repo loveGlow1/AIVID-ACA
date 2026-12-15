@@ -46,7 +46,7 @@ export default async function CoursePage({ params }) {
         <nav className="nav-links">
           <Link href="/">Home</Link>
           <Link href="/#courses">Courses</Link>
-          <Link href="/#pricing">Pricing</Link>
+          <Link href="/plans">Pricing</Link>
         </nav>
         <div className="nav-actions">
           <Link href="/login" className="btn btn-outline">Sign In</Link>

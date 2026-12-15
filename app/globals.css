@@ -1081,3 +1081,6 @@ h1, h2, h3, h4, .brand, .pr-price, .course-tier strong, .co-price, .cp-price { f
 .hero-visual img { object-position: center; }
 .hero-visual { min-height: 0; }
 .hero-visual img { height: auto !important; aspect-ratio: 16 / 9; object-fit: cover; object-position: center; }
+
+.pr-badge, .popular-label, .course-tag { font-family: var(--font-body), system-ui, sans-serif; font-weight: 800; letter-spacing: .6px; }
+.eyebrow, .section-label { font-size: 12px; }
