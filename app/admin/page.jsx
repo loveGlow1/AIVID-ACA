@@ -389,7 +389,7 @@ export default function Admin() {
             <label>Description<textarea value={eDesc} onChange={(e) => setEDesc(e.target.value)} rows={3} /></label>
             <label>What students will learn (one per line)<textarea value={eOutcomes} onChange={(e) => setEOutcomes(e.target.value)} rows={5} placeholder={"Create cinematic AI scenes\nKeep characters consistent"} /></label>
             <div className="adm-row">
-              <label>Difficulty<select value={eLevel} onChange={(e) => setELevel(e.target.value)}><option value="">Not set</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option><option>All levels</option></select></label>
+              <label>Difficulty<select value={eLevel} onChange={(e) => setELevel(e.target.value)}><option value="">Not set</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label>
               <label>Tag on the course card<input value={eBadge} onChange={(e) => setEBadge(e.target.value)} maxLength={24} placeholder="Best Seller" /></label>
               <label>Free preview video{open.preview_path ? " (replace)" : ""}<input type="file" accept="video/*" onChange={(e) => setEPreview(e.target.files[0] || null)} /></label>
             </div>
