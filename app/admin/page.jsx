@@ -19,6 +19,11 @@ export default function Admin() {
   const [pkgCourses, setPkgCourses] = useState([]);
   const [orders, setOrders] = useState([]);
   const [badge, setBadge] = useState("");
+  const [eDesc, setEDesc] = useState("");
+  const [eOutcomes, setEOutcomes] = useState("");
+  const [eBadge, setEBadge] = useState("");
+  const [ePreview, setEPreview] = useState(null);
+  const [saving, setSaving] = useState(false);
   const [pkgTitle, setPkgTitle] = useState("");
   const [pkgDesc, setPkgDesc] = useState("");
   const [pkgPrice, setPkgPrice] = useState("");
@@ -70,6 +75,15 @@ export default function Admin() {
   useEffect(() => { load(); }, [load]);
 
   const open = courses.find((c) => c.id === openId);
+  useEffect(() => {
+    const c = courses.find((x) => x.id === openId);
+    if (!c) return;
+    setEDesc(c.description || "");
+    setEOutcomes((c.outcomes || []).join("\n"));
+    setEBadge(c.badge || "");
+    setEPreview(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openId, courses.length]);
   const openLessons = lessons.filter((l) => l.course_id === openId);
 
   async function createCourse(e) {
@@ -98,6 +112,41 @@ export default function Admin() {
       setMsg(err.message);
     }
     setCreating(false);
+  }
+
+  async function saveDetails(e) {
+    e.preventDefault();
+    setMsg("");
+    setSaving(true);
+    try {
+      let preview_path = open.preview_path || null;
+      if (ePreview) {
+        preview_path = `${open.id}/${Date.now()}-${safeName(ePreview.name)}`;
+        setUpload({ label: `Uploading preview ${ePreview.name}`, pct: 0 });
+        await uploadWithProgress(supabase, "academy-previews", preview_path, ePreview, (pct) => setUpload({ label: `Uploading preview ${ePreview.name}`, pct }));
+        setUpload(null);
+        if (open.preview_path) await supabase.storage.from("academy-previews").remove([open.preview_path]);
+      }
+      const outcomes = eOutcomes.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 12);
+      const { error } = await supabase.from("academy_courses").update({
+        description: eDesc.trim(), outcomes, badge: eBadge.trim() || null, preview_path
+      }).eq("id", open.id);
+      if (error) throw error;
+      setMsg("Course details saved.");
+      await load();
+    } catch (err) {
+      setUpload(null);
+      setMsg(`Could not save: ${err.message}. (Free Supabase plans limit each file to 50 MB.)`);
+    }
+    setSaving(false);
+  }
+
+  async function removePreview() {
+    if (!open.preview_path || !confirm("Remove the free preview video?")) return;
+    await supabase.storage.from("academy-previews").remove([open.preview_path]);
+    const { error } = await supabase.from("academy_courses").update({ preview_path: null }).eq("id", open.id);
+    setMsg(error ? error.message : "Preview removed.");
+    load();
   }
 
   async function addLesson(e) {
@@ -334,6 +383,25 @@ export default function Admin() {
       {open && (
         <section className="adm-card">
           <h2>{open.title}</h2>
+
+          <h3 className="adm-sub">Public course page</h3>
+          <p className="muted">Shown to visitors before they pay: the free preview, what they&apos;ll learn, and the curriculum.</p>
+          <form onSubmit={saveDetails} className="adm-form">
+            <label>Description<textarea value={eDesc} onChange={(e) => setEDesc(e.target.value)} rows={3} /></label>
+            <label>What students will learn (one per line)<textarea value={eOutcomes} onChange={(e) => setEOutcomes(e.target.value)} rows={5} placeholder={"Create cinematic AI scenes\nKeep characters consistent"} /></label>
+            <div className="adm-row">
+              <label>Tag on the course card<input value={eBadge} onChange={(e) => setEBadge(e.target.value)} maxLength={24} placeholder="Best Seller" /></label>
+              <label>Free preview video{open.preview_path ? " (replace)" : ""}<input type="file" accept="video/*" onChange={(e) => setEPreview(e.target.files[0] || null)} /></label>
+            </div>
+            {open.preview_path && <p className="muted">A preview video is live. <button type="button" className="auth-link" onClick={removePreview}>Remove it</button></p>}
+            {upload && (
+              <div className="adm-upload">
+                <span>{upload.label} — {Math.round(upload.pct * 100)}%</span>
+                <div className="dx-progress"><div style={{ width: `${upload.pct * 100}%` }} /></div>
+              </div>
+            )}
+            <button className="dx-solid-btn" disabled={saving}>{saving ? "Saving…" : "Save course details"}</button>
+          </form>
 
           <h3 className="adm-sub">Lessons</h3>
           {openLessons.length === 0 && <p className="muted">No lessons yet.</p>}

@@ -6,13 +6,18 @@ export const revalidate = 60; // refresh published courses/packages every minute
 
 // Prices and buy links come from the published packages in the database (matched by title),
 // so the price a visitor sees is always the price Paystack charges.
-async function loadPackages() {
+async function loadCatalogue() {
   const sb = publicClient();
-  if (!sb) return {};
-  const { data } = await sb.from("academy_packages").select("id,title,price_ngn").eq("published", true);
-  const byTitle = {};
-  (data || []).forEach((p) => (byTitle[p.title.trim().toLowerCase()] = p));
-  return byTitle;
+  if (!sb) return { packages: {}, slugs: {} };
+  const [pk, co] = await Promise.all([
+    sb.from("academy_packages").select("id,title,price_ngn").eq("published", true),
+    sb.from("academy_courses").select("title,slug").eq("published", true)
+  ]);
+  const packages = {};
+  (pk.data || []).forEach((p) => (packages[p.title.trim().toLowerCase()] = p));
+  const slugs = {};
+  (co.data || []).forEach((c) => (slugs[c.title.trim().toLowerCase()] = c.slug));
+  return { packages, slugs };
 }
 
 const features = [
@@ -74,7 +79,7 @@ const plans = [
 ];
 
 export default async function Home() {
-  const live = await loadPackages();
+  const { packages: live, slugs } = await loadCatalogue();
   const planCards = plans.map((p) => {
     const pkg = live[p.name.toLowerCase()];
     return { ...p, price: naira(pkg ? pkg.price_ngn : p.price), href: pkg ? `/checkout?kind=package&id=${pkg.id}` : null };
@@ -196,7 +201,7 @@ export default async function Home() {
                       <strong>{tier.price}</strong>
                       <small>Included in {tier.name}</small>
                     </div>
-                    <a href="#pricing" className="btn btn-primary">Preview Curriculum</a>
+                    <Link href={slugs[course.title.toLowerCase()] ? `/courses/${slugs[course.title.toLowerCase()]}` : "#pricing"} className="btn btn-primary">Preview Curriculum</Link>
                   </div>
                 </div>
               </article>
@@ -232,7 +237,7 @@ export default async function Home() {
                   ))}
                 </ul>
                 {p.href
-                  ? <Link href={p.href} className={p.featured ? "btn btn-primary pr-btn" : "btn btn-outline pr-btn"}>Get Started</Link>
+                  ? <Link href={p.href} className={p.featured ? "btn btn-primary pr-btn" : "btn btn-outline pr-btn"}>Enrol Now</Link>
                   : <span className={p.featured ? "btn btn-primary pr-btn soon-solid" : "btn btn-outline pr-btn soon"}>Currently unavailable</span>}
               </div>
             ))}
