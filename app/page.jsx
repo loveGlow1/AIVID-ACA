@@ -257,10 +257,13 @@ export default async function Home() {
           </div>
 
           <div className="panel cta-panel" data-reveal style={{ "--d": "140ms" }}>
-            <img className="cta-rocket" src="/rocket.png" alt="" width="96" height="96" />
-            <h3>Start Your AI Journey Right Now!</h3>
-            <p>Join creators, filmmakers and entrepreneurs using AI.</p>
-            <a href="#pricing" className="btn btn-primary">Get Started Today →</a>
+            <img className="cta-bg" src="/cta-bg.jpg" alt="" />
+            <div className="cta-shade" />
+            <div className="cta-content">
+              <h3>Start Your AI Journey Right Now!</h3>
+              <p>Join creators, filmmakers and entrepreneurs using AI.</p>
+              <a href="#pricing" className="btn btn-primary">Get Started Today →</a>
+            </div>
           </div>
         </section>
       </main>
