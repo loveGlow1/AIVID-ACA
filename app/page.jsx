@@ -41,12 +41,13 @@ const showcase = [
 const TAG_ICONS = {
   trophy: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a3 3 0 0 0 4 2.8M16 6h4v1a3 3 0 0 1-4 2.8M12 13v4M8 21h8M10 17h4",
   flame: "M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z",
-  gem: "M6 4h12l4 5-10 12L2 9zM2 9h20M9 4l3 5 3-5M12 9v12"
+  gem: "M6 4h12l4 5-10 12L2 9zM2 9h20M9 4l3 5 3-5M12 9v12",
+  bolt: "M13 2L4 14h7l-1 8 9-12h-7z"
 };
 
-function TagIcon({ name }) {
+function TagIcon({ name, size = 13 }) {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={TAG_ICONS[name]} />
     </svg>
   );
@@ -55,15 +56,15 @@ function TagIcon({ name }) {
 // What each plan unlocks. Prices shown here are the fallback until the matching package is published.
 const plans = [
   {
-    name: "Starter Plan", price: 15950, featured: false,
+    name: "Starter Plan", price: 15950, featured: false, icon: "bolt", caption: "One-time payment",
     items: ["Core AI video fundamentals (Video + PDF)", "31 days access"]
   },
   {
-    name: "Complete Course", price: 25960, featured: true,
+    name: "Complete Course", price: 25960, featured: true, icon: null, caption: "Best value for creators",
     items: ["Full access to AI Movie Magic & AI Video Mastery + resources", "31 days access"]
   },
   {
-    name: "Premium Bundle", price: 300000, featured: false,
+    name: "Premium Bundle", price: 300000, featured: false, icon: "gem", caption: "One-time payment · lifetime access",
     items: [
       "Everything in Complete Course + the Complete AI Video Bundle",
       "Bonuses, templates & priority support",
@@ -197,31 +198,48 @@ export default async function Home() {
           </div>
         </section>
 
-        <section className="section triple" id="pricing">
-          <div className="panel" id="about">
+        <section className="section pr-section" id="pricing">
+          <div className="pr-glow" aria-hidden="true" />
+          <div className="pr-heading">
+            <h2>Simple, Transparent Pricing</h2>
+            <p>Choose the perfect plan to master AI video generation and storytelling</p>
+          </div>
+
+          <div className="pr-grid">
+            {planCards.map((p) => (
+              <div className={p.featured ? "pr-card featured" : "pr-card"} key={p.name}>
+                {p.featured && <span className="pr-badge">MOST POPULAR</span>}
+                <div className={p.icon ? "pr-title" : "pr-title center"}>
+                  {p.icon && <span className="pr-icon"><TagIcon name={p.icon} size={20} /></span>}
+                  <h3>{p.name}</h3>
+                </div>
+                <div className={p.featured ? "pr-price center" : "pr-price"}>{p.price}</div>
+                <p className={p.featured ? "pr-caption center" : "pr-caption"}>{p.caption}</p>
+                <hr />
+                <ul className="pr-list">
+                  {p.items.map((i) => (
+                    <li key={i}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
+                      <span>{i}</span>
+                    </li>
+                  ))}
+                </ul>
+                {p.href
+                  ? <Link href={p.href} className={p.featured ? "btn btn-primary pr-btn" : "btn btn-outline pr-btn"}>Get Started</Link>
+                  : <span className={p.featured ? "btn btn-primary pr-btn soon-solid" : "btn btn-outline pr-btn soon"}>Coming Soon</span>}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="section duo" id="about">
+          <div className="panel">
             <h3>How It Works</h3>
             <ol className="how-list">
               <li><b>1</b><span>Choose a course or package.</span></li>
               <li><b>2</b><span>Pay securely with Paystack.</span></li>
               <li><b>3</b><span>Your account opens instantly and you can start watching.</span></li>
             </ol>
-          </div>
-
-          <div className="panel">
-            <h3>Simple, Transparent Pricing</h3>
-            <div className="mini-plans">
-              {planCards.map((p) => (
-                <div className={p.featured ? "mini-plan featured-price" : "mini-plan"} key={p.name}>
-                  {p.featured && <span className="popular-label">MOST POPULAR</span>}
-                  <small>{p.name}</small>
-                  <h4>{p.price}</h4>
-                  <ul>{p.items.map((i) => <li key={i}>✓ {i}</li>)}</ul>
-                  {p.href
-                    ? <Link href={p.href} className={p.featured ? "btn btn-primary" : "btn btn-outline"}>Buy Now</Link>
-                    : <span className="btn btn-outline soon">Coming soon</span>}
-                </div>
-              ))}
-            </div>
           </div>
 
           <div className="panel cta-panel">
