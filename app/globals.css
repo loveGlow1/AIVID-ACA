@@ -907,3 +907,7 @@ button { font: inherit; cursor: pointer; }
 .how-list li { display: flex; gap: 14px; align-items: flex-start; font-size: 14px; line-height: 1.5; color: #ddd; }
 .how-list b { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--green); color: #061006; display: grid; place-items: center; font-size: 13px; }
 .btn.soon { opacity: .55; cursor: default; pointer-events: none; }
+.mini-plan ul { text-align: left; }
+.mini-plan li { padding-left: 1.2em; text-indent: -1.2em; line-height: 1.5; margin-bottom: 8px; }
+.course-bottom { justify-content: flex-start; }
+.course-bottom .btn { width: 100%; padding: 12px; font-size: 12px; }

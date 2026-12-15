@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Icon from "@/components/Icon";
 import CoursePlayer from "@/components/CoursePlayer";
-import { naira, fmtDate, daysLeft, thumbUrl, safeName, downloadPrivate } from "@/lib/academy";
+import { naira, fmtDate, daysLeft, isLifetime, thumbUrl, safeName, downloadPrivate } from "@/lib/academy";
 import "./dashboard.css";
 
 const MENU = [
@@ -205,7 +205,7 @@ export default function Dashboard() {
             <section>
               <span className="section-label">YOUR PURCHASES</span>
               <h1 className="dx-h1">My Courses</h1>
-              <p className="muted">Each purchase gives you access for 31 days.</p>
+              <p className="muted">Your plan sets how long each course stays available.</p>
               {purchasedCourses.length === 0 && Empty}
               <div className="dx-course-grid">
                 {purchasedCourses.map((c) => {
@@ -215,7 +215,7 @@ export default function Dashboard() {
                     <article className="dx-course" key={c.id}>
                       {img ? <img src={img} alt={c.title} /> : <div className="dx-course-ph"><Icon name="play" size={30} /></div>}
                       <div className="dx-course-body">
-                        <small>{a.active ? `${daysLeft(a.expiresAt)} DAYS LEFT` : "ACCESS ENDED"}</small>
+                        <small>{a.active ? (isLifetime(a.expiresAt) ? "LIFETIME ACCESS" : `${daysLeft(a.expiresAt)} DAYS LEFT`) : "ACCESS ENDED"}</small>
                         <h3>{c.title}</h3>
                         <div className="dx-progress-info">
                           <span>{percent(c)}% completed</span>
@@ -280,7 +280,7 @@ export default function Dashboard() {
                     <div className="dx-file" key={p.id}>
                       <div>
                         <h3>{c?.title || "Course"}</h3>
-                        <p>Bought {fmtDate(p.purchased_at)} · {live ? `expires ${fmtDate(p.expires_at)}` : `expired ${fmtDate(p.expires_at)}`}</p>
+                        <p>Bought {fmtDate(p.purchased_at)} · {live ? (isLifetime(p.expires_at) ? "lifetime access" : `expires ${fmtDate(p.expires_at)}`) : `expired ${fmtDate(p.expires_at)}`}</p>
                       </div>
                       <span className={live ? "dx-pill ok" : "dx-pill off"}>{live ? "Active" : "Expired"}</span>
                     </div>

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Icon from "@/components/Icon";
-import { naira, fmtDate, daysLeft, fmtDuration, fmtTotal, downloadPrivate, safeName } from "@/lib/academy";
+import { naira, fmtDate, daysLeft, isLifetime, fmtDuration, fmtTotal, downloadPrivate, safeName } from "@/lib/academy";
 
 const TABS = [
   ["Overview", "doc"],
@@ -183,7 +183,9 @@ export default function CoursePlayer({
           <div className={active ? "dx-access ok" : "dx-access off"}>
             <Icon name={active ? "clock" : "lock"} size={14} />
             {active
-              ? `Access until ${fmtDate(access.expiresAt)} · ${daysLeft(access.expiresAt)} day${daysLeft(access.expiresAt) === 1 ? "" : "s"} left`
+              ? (isLifetime(access.expiresAt)
+                  ? "Lifetime access"
+                  : `Access until ${fmtDate(access.expiresAt)} · ${daysLeft(access.expiresAt)} day${daysLeft(access.expiresAt) === 1 ? "" : "s"} left`)
               : `Access ended ${fmtDate(access.expiresAt)}`}
           </div>
         </div>
@@ -265,7 +267,7 @@ export default function CoursePlayer({
               <ul className="dx-checks">
                 <li><Icon name="check" size={14} /> {lessons.length} step-by-step video lesson{lessons.length === 1 ? "" : "s"}</li>
                 {pdfLessons.length > 0 && <li><Icon name="check" size={14} /> Downloadable PDF guide{pdfLessons.length > 1 ? "s" : ""}</li>}
-                <li><Icon name="check" size={14} /> {course.access_days} days of access from purchase</li>
+                <li><Icon name="check" size={14} /> {isLifetime(access.expiresAt) ? "Lifetime access" : `${course.access_days} days of access from purchase`}</li>
               </ul>
             </>
           )}
