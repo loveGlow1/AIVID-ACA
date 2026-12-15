@@ -890,3 +890,20 @@ button { font: inherit; cursor: pointer; }
 .auth-switch { text-align: center; margin: 22px 0 0; color: var(--muted); font-size: 13px; }
 .auth-switch a { color: var(--green); font-weight: 700; }
 .auth-fine { position: relative; color: #666; font-size: 11px; margin: 0; text-align: center; }
+
+/* CHECKOUT */
+.co-item { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 16px; margin: 0 0 20px; border: 1px solid var(--border); border-radius: 12px; background: #0e0e0e; }
+.co-item strong { display: block; font-size: 15px; }
+.co-item small { color: var(--muted); font-size: 12px; }
+.co-price { color: var(--green); font-weight: 800; font-size: 20px; white-space: nowrap; }
+.co-note { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.co-existing { display: grid; gap: 10px; padding: 16px; border: 1px solid rgba(255,200,61,.4); background: rgba(255,200,61,.08); border-radius: 12px; font-size: 14px; }
+.co-existing strong { color: #ffc83d; }
+.co-existing p { margin: 0; color: #ddd; line-height: 1.6; }
+.co-help { font-size: 13px; color: var(--muted) !important; }
+.co-help a, .auth-switch a { color: var(--green); font-weight: 700; }
+.auth-card code { background: #0e0e0e; padding: 2px 6px; border-radius: 5px; font-size: 12px; word-break: break-all; }
+.how-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.how-list li { display: flex; gap: 14px; align-items: flex-start; font-size: 14px; line-height: 1.5; color: #ddd; }
+.how-list b { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--green); color: #061006; display: grid; place-items: center; font-size: 13px; }
+.btn.soon { opacity: .55; cursor: default; pointer-events: none; }

@@ -1,12 +1,6 @@
-import { Suspense } from "react";
-import AuthForm from "@/components/AuthForm";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Sign up — AI Video Academy" };
-
+// No separate sign up: an account is created automatically after a confirmed payment.
 export default function Page() {
-  return (
-    <Suspense>
-      <AuthForm mode="signup" />
-    </Suspense>
-  );
+  redirect("/#pricing");
 }

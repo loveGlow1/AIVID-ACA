@@ -1,10 +1,36 @@
 import Link from "next/link";
+import { publicClient } from "@/lib/supabase/public";
+import { naira } from "@/lib/academy";
+
+export const revalidate = 60; // refresh published courses/packages every minute
+
+const thumb = (path) =>
+  path ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/academy-thumbs/${path}` : null;
+const FALLBACK_IMG = "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800";
+
+async function loadCatalogue() {
+  const sb = publicClient();
+  if (!sb) return { courses: [], packages: [] };
+  const [c, p, pc, l] = await Promise.all([
+    sb.from("academy_courses").select("id,title,description,price_ngn,access_days,thumbnail_path,badge").eq("published", true).order("created_at"),
+    sb.from("academy_packages").select("id,title,description,price_ngn,access_days,scope").eq("published", true).order("price_ngn"),
+    sb.from("academy_package_courses").select("package_id,course_id"),
+    sb.from("academy_courses").select("id", { count: "exact", head: true }).eq("published", true)
+  ]);
+  const counts = {};
+  (pc.data || []).forEach((r) => (counts[r.package_id] = (counts[r.package_id] || 0) + 1));
+  const total = l.count || 0;
+  return {
+    courses: c.data || [],
+    packages: (p.data || []).map((x) => ({ ...x, courseCount: x.scope === "all" ? total : counts[x.id] || 0 }))
+  };
+}
 
 const features = [
   ["▶", "Video Tutorials", "100+ lessons"],
   ["▤", "PDF Guides", "Step-by-step"],
-  ["↓", "Video Downloads", "Where available"],
-  ["∞", "Lifetime Access", "Learn anytime"]
+  ["⏱", "31-Day Access", "Watch anytime"],
+  ["✓", "Instant Account", "After payment"]
 ];
 
 const categories = [
@@ -16,7 +42,7 @@ const categories = [
   { title: "AI Filmmaking", desc: "Storyboarding, prompts and production.", image: "https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=600" }
 ];
 
-const courses = [
+const demoCourses = [
   { title: "AI Movie Magic", desc: "Create blockbuster movies using AI.", price: "₦25,960", tag: "Best Seller", tagIcon: "trophy", rating: "4.9 (2.5k reviews)", image: "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800" },
   { title: "AI Video Mastery", desc: "Master professional AI video creation.", price: "₦30,600", tag: "Popular", tagIcon: "flame", rating: "4.9 (1.8k reviews)", image: "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=800" },
   { title: "Complete AI Video Bundle", desc: "All essential tutorials in one package.", price: "₦300,000", tag: "Best Value", tagIcon: "gem", rating: "4.9 (3.2k reviews)", image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=800" }
@@ -36,13 +62,29 @@ function TagIcon({ name }) {
   );
 }
 
-const plans = [
-  { name: "Starter Plan", price: "₦15,950", items: ["Video + PDF", "Lifetime access"], cta: "Buy Now", featured: false },
-  { name: "Complete Course", price: "₦25,960", items: ["Full course + resources", "Lifetime access"], cta: "Get Started", featured: true },
-  { name: "Premium Bundle", price: "₦300,000", items: ["All courses + bonuses", "Lifetime access"], cta: "Buy Now", featured: false }
+const demoPlans = [
+  { name: "Starter Plan", price: "₦15,950", items: ["Video + PDF", "31 days access"], cta: "Buy Now", featured: false },
+  { name: "Complete Course", price: "₦25,960", items: ["Full course + resources", "31 days access"], cta: "Get Started", featured: true },
+  { name: "Premium Bundle", price: "₦300,000", items: ["All courses + bonuses", "31 days access"], cta: "Buy Now", featured: false }
 ];
 
-export default function Home() {
+export default async function Home() {
+  const { courses: dbCourses, packages: dbPackages } = await loadCatalogue();
+  const live = dbCourses.length > 0;
+  const courses = live
+    ? dbCourses.map((c) => ({
+        key: c.id, title: c.title, desc: c.description || "Premium AI video tutorial.", price: naira(c.price_ngn),
+        tag: c.badge, tagIcon: "trophy", image: thumb(c.thumbnail_path) || FALLBACK_IMG, href: `/checkout?kind=course&id=${c.id}`
+      }))
+    : demoCourses.map((c) => ({ ...c, key: c.title, tag: null, href: null }));
+  const plans = dbPackages.length > 0
+    ? dbPackages.map((p, i) => ({
+        key: p.id, name: p.title, price: naira(p.price_ngn), featured: dbPackages.length >= 3 ? i === 1 : i === dbPackages.length - 1,
+        items: [`${p.courseCount} course${p.courseCount === 1 ? "" : "s"}`, `${p.access_days} days of access`],
+        cta: "Buy Now", href: `/checkout?kind=package&id=${p.id}`
+      }))
+    : demoPlans.map((p) => ({ ...p, key: p.name, href: null }));
+
   return (
     <div className="site">
       <header className="navbar">
@@ -62,7 +104,7 @@ export default function Home() {
 
         <div className="nav-actions">
           <Link href="/login" className="btn btn-outline">Sign In</Link>
-          <Link href="/signup" className="btn btn-primary">Get Started</Link>
+          <a href="#pricing" className="btn btn-primary">Get Started</a>
         </div>
       </header>
 
@@ -142,20 +184,21 @@ export default function Home() {
 
           <div className="course-grid">
             {courses.map((course) => (
-              <article className="course-card" key={course.title}>
+              <article className="course-card" key={course.key}>
                 <div className="course-image">
                   <img src={course.image} alt={course.title} />
-                  <span className="course-tag"><TagIcon name={course.tagIcon} />{course.tag}</span>
+                  {course.tag && <span className="course-tag"><TagIcon name={course.tagIcon} />{course.tag}</span>}
                   <span className="course-doc" aria-hidden="true">▤</span>
                   <span className="play-button">▶</span>
                 </div>
                 <div className="course-info">
                   <h3>{course.title}</h3>
                   <p>{course.desc}</p>
-                  <div className="course-rating"><span>★</span> {course.rating}</div>
                   <div className="course-bottom">
                     <strong>{course.price}</strong>
-                    <Link href="/dashboard" className="btn btn-primary">Buy Now →</Link>
+                    {course.href
+                      ? <Link href={course.href} className="btn btn-primary">Buy Now →</Link>
+                      : <span className="btn btn-outline soon">Coming soon</span>}
                   </div>
                 </div>
               </article>
@@ -165,27 +208,26 @@ export default function Home() {
 
         <section className="section triple" id="pricing">
           <div className="panel" id="about">
-            <h3>What Our Students Say</h3>
-            <blockquote>
-              “This platform is a game changer! The tutorials are easy to follow
-              and the downloads are super fast.”
-            </blockquote>
-            <div className="quote-author">
-              <span className="avatar">E</span>
-              <div><strong>Student Testimonial</strong><small>★★★★★ · Placeholder</small></div>
-            </div>
+            <h3>How It Works</h3>
+            <ol className="how-list">
+              <li><b>1</b><span>Choose a course or package.</span></li>
+              <li><b>2</b><span>Pay securely with Paystack.</span></li>
+              <li><b>3</b><span>Your account opens instantly and you start watching for 31 days.</span></li>
+            </ol>
           </div>
 
           <div className="panel">
             <h3>Simple, Transparent Pricing</h3>
             <div className="mini-plans">
               {plans.map((p) => (
-                <div className={p.featured ? "mini-plan featured-price" : "mini-plan"} key={p.name}>
+                <div className={p.featured ? "mini-plan featured-price" : "mini-plan"} key={p.key}>
                   {p.featured && <span className="popular-label">MOST POPULAR</span>}
                   <small>{p.name}</small>
                   <h4>{p.price}</h4>
                   <ul>{p.items.map((i) => <li key={i}>✓ {i}</li>)}</ul>
-                  <Link href="/dashboard" className={p.featured ? "btn btn-primary" : "btn btn-outline"}>{p.cta}</Link>
+                  {p.href
+                    ? <Link href={p.href} className={p.featured ? "btn btn-primary" : "btn btn-outline"}>{p.cta}</Link>
+                    : <span className="btn btn-outline soon">Coming soon</span>}
                 </div>
               ))}
             </div>
@@ -195,7 +237,7 @@ export default function Home() {
             <img className="cta-rocket" src="/rocket.png" alt="" width="96" height="96" />
             <h3>Start Your AI Journey Right Now!</h3>
             <p>Join creators, filmmakers and entrepreneurs using AI.</p>
-            <Link href="/signup" className="btn btn-primary">Get Started Today →</Link>
+            <a href="#pricing" className="btn btn-primary">Get Started Today →</a>
           </div>
         </section>
       </main>

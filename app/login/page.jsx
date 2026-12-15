@@ -6,7 +6,7 @@ export const metadata = { title: "Sign in — AI Video Academy" };
 export default function Page() {
   return (
     <Suspense>
-      <AuthForm mode="login" />
+      <AuthForm />
     </Suspense>
   );
 }
