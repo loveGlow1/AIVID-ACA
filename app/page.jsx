@@ -61,8 +61,8 @@ export default function Home() {
         </nav>
 
         <div className="nav-actions">
-          <Link href="/dashboard" className="btn btn-outline">Sign In</Link>
-          <Link href="/dashboard" className="btn btn-primary">Get Started</Link>
+          <Link href="/login" className="btn btn-outline">Sign In</Link>
+          <Link href="/signup" className="btn btn-primary">Get Started</Link>
         </div>
       </header>
 
@@ -195,7 +195,7 @@ export default function Home() {
             <img className="cta-rocket" src="/rocket.png" alt="" width="96" height="96" />
             <h3>Start Your AI Journey Right Now!</h3>
             <p>Join creators, filmmakers and entrepreneurs using AI.</p>
-            <Link href="/dashboard" className="btn btn-primary">Get Started Today →</Link>
+            <Link href="/signup" className="btn btn-primary">Get Started Today →</Link>
           </div>
         </section>
       </main>
