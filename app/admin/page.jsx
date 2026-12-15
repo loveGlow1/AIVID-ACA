@@ -23,6 +23,7 @@ export default function Admin() {
   const [eDesc, setEDesc] = useState("");
   const [eOutcomes, setEOutcomes] = useState("");
   const [eBadge, setEBadge] = useState("");
+  const [eLevel, setELevel] = useState("");
   const [ePreview, setEPreview] = useState(null);
   const [saving, setSaving] = useState(false);
   const [pkgTitle, setPkgTitle] = useState("");
@@ -85,6 +86,7 @@ export default function Admin() {
     setEDesc(c.description || "");
     setEOutcomes((c.outcomes || []).join("\n"));
     setEBadge(c.badge || "");
+    setELevel(c.level || "");
     setEPreview(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId, courses.length]);
@@ -133,7 +135,7 @@ export default function Admin() {
       }
       const outcomes = eOutcomes.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 12);
       const { error } = await supabase.from("academy_courses").update({
-        description: eDesc.trim(), outcomes, badge: eBadge.trim() || null, preview_path
+        description: eDesc.trim(), outcomes, badge: eBadge.trim() || null, level: eLevel || null, preview_path
       }).eq("id", open.id);
       if (error) throw error;
       setMsg("Course details saved.");
@@ -387,6 +389,7 @@ export default function Admin() {
             <label>Description<textarea value={eDesc} onChange={(e) => setEDesc(e.target.value)} rows={3} /></label>
             <label>What students will learn (one per line)<textarea value={eOutcomes} onChange={(e) => setEOutcomes(e.target.value)} rows={5} placeholder={"Create cinematic AI scenes\nKeep characters consistent"} /></label>
             <div className="adm-row">
+              <label>Difficulty<select value={eLevel} onChange={(e) => setELevel(e.target.value)}><option value="">Not set</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option><option>All levels</option></select></label>
               <label>Tag on the course card<input value={eBadge} onChange={(e) => setEBadge(e.target.value)} maxLength={24} placeholder="Best Seller" /></label>
               <label>Free preview video{open.preview_path ? " (replace)" : ""}<input type="file" accept="video/*" onChange={(e) => setEPreview(e.target.files[0] || null)} /></label>
             </div>

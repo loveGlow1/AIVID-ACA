@@ -58,7 +58,7 @@ export default async function CoursePage({ params }) {
 
       <main className="cp">
         <Link href="/#courses" className="cp-back">← All courses</Link>
-        <span className="section-label">COURSE</span>
+        <span className="section-label">COURSE{course.level ? ` · ${course.level.toUpperCase()}` : ""}</span>
         <h1>{course.title}</h1>
         {course.description && <p className="cp-desc">{course.description}</p>}
 

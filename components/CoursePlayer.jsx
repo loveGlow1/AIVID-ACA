@@ -223,9 +223,9 @@ export default function CoursePlayer({
             {!active && (
               <div className="dx-lock">
                 <Icon name="lock" size={34} />
-                <h3>Your {course.access_days}-day access has ended</h3>
-                <p>Buy this course again to keep watching.</p>
-                <Link href={`/checkout?kind=course&id=${course.id}`} className="dx-solid-btn">Buy again — {naira(course.price_ngn)}</Link>
+                <h3>Your access has ended</h3>
+                <p>Renew your access to keep watching this course.</p>
+                <Link href={`/checkout?kind=course&id=${course.id}`} className="dx-solid-btn">Renew access — {naira(course.price_ngn)}</Link>
               </div>
             )}
             {videoState !== "ready" && lesson && (
@@ -269,7 +269,7 @@ export default function CoursePlayer({
               <ul className="dx-checks">
                 <li><Icon name="check" size={14} /> {lessons.length} step-by-step video lesson{lessons.length === 1 ? "" : "s"}</li>
                 {pdfLessons.length > 0 && <li><Icon name="check" size={14} /> Downloadable PDF guide{pdfLessons.length > 1 ? "s" : ""}</li>}
-                <li><Icon name="check" size={14} /> {isLifetime(access.expiresAt) ? "Lifetime access" : `${course.access_days} days of access from purchase`}</li>
+                <li><Icon name="check" size={14} /> {isLifetime(access.expiresAt) ? "Lifetime access" : "Time-limited access: renew any time to keep watching"}</li>
               </ul>
             </>
           )}
@@ -348,7 +348,7 @@ export default function CoursePlayer({
               <Icon name="play" size={16} fill /> Download Video (MP4)
             </button>
           ) : (
-            <p className="dx-note">Videos stream inside the player for {course.access_days} days.</p>
+            <p className="dx-note">Videos stream inside the player while your access is active.</p>
           )}
           <button className="dx-outline-btn full" disabled={!active || !lesson?.pdf_path}
             title={lesson?.pdf_path ? "" : "No PDF for this lesson"}

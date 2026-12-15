@@ -2,14 +2,14 @@
 :root {
   font-family: var(--font-body), 'Inter', system-ui, sans-serif;
   color: #fff;
-  background: #090909;
+  background: #0a0a0a;
   font-synthesis: none;
-  --bg: #090909;
-  --surface: #141414;
-  --surface2: #1a1a1a;
+  --bg: #0a0a0a;
+  --surface: #121212;
+  --surface2: #181818;
   --green: #8ef08a;
-  --muted: #a7a7a7;
-  --border: rgba(255,255,255,.09);
+  --muted: #9ca3af;
+  --border: rgba(255,255,255,.08);
 }
 
 * { box-sizing: border-box; }
@@ -1085,3 +1085,13 @@ h1, h2, h3, h4, .brand, .pr-price, .course-tier strong, .co-price, .cp-price { f
 .pr-badge, .popular-label, .course-tag { font-family: var(--font-body), system-ui, sans-serif; font-weight: 800; letter-spacing: .6px; }
 .eyebrow, .section-label { font-size: 12px; }
 .cp-cover { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; border: 1px solid var(--border); margin-top: 26px; display: block; }
+
+
+/* ===== POLISH: depth, type, focus ===== */
+h1, h2, h3 { letter-spacing: -0.02em; }
+/* keyboard focus in the brand green (replaces the browser's blue ring); mouse clicks show no ring */
+:focus { outline: none; }
+button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visible, video:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--green); outline-offset: 2px; border-radius: 8px;
+}
+button:focus:not(:focus-visible) { outline: none; }

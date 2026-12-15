@@ -22,15 +22,15 @@ export async function loadCatalogue() {
 
 const plans = [
   {
-    name: "Discovery Plan", price: 5000, featured: false, icon: "compass", caption: "One-time payment",
+    name: "Discovery Plan", price: 5000, featured: false, icon: "compass", caption: "One-time payment · 7-day pass",
     items: ["Core AI video fundamentals: how the tools work, prompts and your first videos", "7 days access"]
   },
   {
-    name: "Starter Plan", price: 15950, featured: false, icon: "bolt", caption: "One-time payment",
+    name: "Starter Plan", price: 15950, featured: false, icon: "bolt", caption: "One-time payment · 31-day pass",
     items: ["The AI Movie Starter course: create cinematic AI movies (Video + PDF)", "31 days access"]
   },
   {
-    name: "Complete Course", price: 30600, featured: true, icon: null, caption: "Best value for creators",
+    name: "Complete Course", price: 30600, featured: true, icon: null, caption: "Best value · 31-day pass",
     items: ["Full access to AI Movie Starter & AI Video Mastery + resources", "31 days access"]
   },
   {

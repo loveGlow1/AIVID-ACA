@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { callPay, supportUrl } from "@/lib/payments";
-import { naira } from "@/lib/academy";
+import { naira, LIFETIME_DAYS } from "@/lib/academy";
 
 export default function CheckoutForm() {
   const params = useSearchParams();
@@ -81,7 +81,7 @@ export default function CheckoutForm() {
         <div className="co-item">
           <div>
             <strong>{item.title}</strong>
-            <small>{item.access_days} days of access{kind === "package" ? " · package" : ""}</small>
+            <small>{item.access_days >= LIFETIME_DAYS ? "Lifetime access" : `${item.access_days}-day pass`}{kind === "package" ? " · plan" : ""}</small>
           </div>
           <span className="co-price">{naira(item.price_ngn)}</span>
         </div>
@@ -104,6 +104,11 @@ export default function CheckoutForm() {
                 <p className="co-note">Your account is created automatically once your payment is confirmed. Use an email you can access.</p>
               </>
             )}
+            <p className="co-note">
+              {item.access_days >= LIFETIME_DAYS
+                ? "One-time payment for lifetime access."
+                : `One-time payment for ${item.access_days} days of access, starting when your payment is confirmed. It does not renew automatically.`}
+            </p>
             {error && <p className="auth-msg error" role="alert">{error}</p>}
             <button className="btn btn-primary auth-submit" disabled={busy}>
               {busy ? "Opening Paystack…" : `Pay ${naira(item.price_ngn)} with Paystack`}

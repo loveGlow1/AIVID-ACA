@@ -8,7 +8,7 @@ import Icon from "@/components/Icon";
 import CoursePlayer from "@/components/CoursePlayer";
 import { useLive } from "@/lib/live";
 import { supportUrl } from "@/lib/payments";
-import { naira, fmtDate, daysLeft, isLifetime, thumbUrl, safeName, downloadPrivate, FALLBACK_THUMBS } from "@/lib/academy";
+import { naira, fmtDate, daysLeft, isLifetime, thumbUrl, safeName, downloadPrivate, FALLBACK_THUMBS, titleCase, fmtTotal, LIFETIME_DAYS } from "@/lib/academy";
 import "./dashboard.css";
 
 // Tabs live in the URL hash so the browser's Back and Forward buttons move between them.
@@ -48,6 +48,9 @@ export default function Dashboard() {
   const [dlMsg, setDlMsg] = useState("");
   const [orders, setOrders] = useState([]);
   const [packageNames, setPackageNames] = useState({});
+  const [packages, setPackages] = useState([]);
+  const [packageLinks, setPackageLinks] = useState([]);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [query, setQuery] = useState("");
   const [bellOpen, setBellOpen] = useState(false);
@@ -59,13 +62,14 @@ export default function Dashboard() {
     const { data: { user: u } } = await supabase.auth.getUser();
     if (!u) return router.replace("/login");
     setUser(u);
-    const [c, l, p, pr, o, pk] = await Promise.all([
+    const [c, l, p, pr, o, pk, pkc] = await Promise.all([
       supabase.from("academy_courses").select("*").eq("published", true).order("created_at"),
       supabase.from("academy_lessons").select("*").order("position"),
       supabase.from("academy_purchases").select("*").order("purchased_at", { ascending: false }),
       supabase.from("academy_progress").select("*"),
       supabase.from("academy_orders").select("id,reference,kind,package_id,course_id,amount_ngn,status,paid_at").order("created_at", { ascending: false }),
-      supabase.from("academy_packages").select("id,title")
+      supabase.from("academy_packages").select("id,title,price_ngn,access_days,scope").eq("published", true),
+      supabase.from("academy_package_courses").select("package_id,course_id")
     ]);
     const err = c.error || l.error || p.error || pr.error;
     if (err) setLoadError(err.message);
@@ -75,6 +79,8 @@ export default function Dashboard() {
     setProgress(Object.fromEntries((pr.data || []).map((r) => [r.lesson_id, r])));
     setOrders(o.data || []);
     setPackageNames(Object.fromEntries((pk.data || []).map((x) => [x.id, x.title])));
+    setPackages(pk.data || []);
+    setPackageLinks(pkc.data || []);
     setLoading(false);
   }, [supabase, router]);
 
@@ -87,7 +93,7 @@ export default function Dashboard() {
     return () => clearInterval(id);
   }, []);
 
-  const displayName = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Creator";
+  const displayName = titleCase(user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Creator");
 
   const lessonsByCourse = useMemo(() => {
     const m = {};
@@ -112,6 +118,29 @@ export default function Dashboard() {
     purchasedCourses.find((c) => c.id === selectedId) ||
     purchasedCourses.find((c) => accessByCourse[c.id].active) ||
     purchasedCourses[0];
+
+  // close the search results, bell and profile menu when clicking elsewhere
+  useEffect(() => {
+    const onDown = (e) => {
+      const w = e.target.closest?.("[data-pop]")?.dataset.pop;
+      if (w !== "bell") setBellOpen(false);
+      if (w !== "profile") setProfileOpen(false);
+      if (w !== "search") setQuery("");
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, []);
+
+  // cheapest plan that unlocks each course (what the storefront sells)
+  const offers = useMemo(() => {
+    const m = {};
+    courses.forEach((c) => {
+      const options = packages.filter((p) => p.scope === "all" || packageLinks.some((l) => l.package_id === p.id && l.course_id === c.id));
+      options.sort((a, b) => a.price_ngn - b.price_ngn);
+      if (options[0]) m[c.id] = options[0];
+    });
+    return m;
+  }, [courses, packages, packageLinks]);
 
   // search across live courses and lessons
   const results = useMemo(() => {
@@ -146,7 +175,7 @@ export default function Dashboard() {
       if (a.active && !isLifetime(a.expiresAt) && left <= 5) {
         out.push({ key: `soon-${c.id}`, title: `${c.title} ends in ${left} day${left === 1 ? "" : "s"}`, sub: `Access until ${fmtDate(a.expiresAt)}`, cta: "Renew", href: `/checkout?kind=course&id=${c.id}` });
       } else if (!a.active && -left <= 14) {
-        out.push({ key: `ended-${c.id}`, title: `${c.title} access has ended`, sub: `Ended ${fmtDate(a.expiresAt)}`, cta: "Buy again", href: `/checkout?kind=course&id=${c.id}` });
+        out.push({ key: `ended-${c.id}`, title: `${c.title} access has ended`, sub: `Ended ${fmtDate(a.expiresAt)}`, cta: "Renew", href: `/checkout?kind=course&id=${c.id}` });
       }
     });
     return out;
@@ -213,104 +242,162 @@ export default function Dashboard() {
     catch (e) { setDlMsg(e.message || "Download failed"); }
   };
 
+  // recommended courses the student can buy straight from the empty screen
+  const recommended = courses
+    .filter((c) => offers[c.id] && !accessByCourse[c.id])
+    .sort((x, y) => offers[x.id].price_ngn - offers[y.id].price_ngn)
+    .slice(0, 3);
+
   const Empty = (
-    <section className="dx-empty">
-      <Icon name="play" size={34} />
-      <h2>No courses yet</h2>
-      <p className="muted">
-        {courses.length === 0
-          ? "Courses haven't been published yet. Check back soon."
-          : "Once you buy a course it appears here and stays available for 31 days."}
-      </p>
-      <button className="dx-solid-btn" onClick={() => go("Featured Courses")}>Browse Featured Courses →</button>
-    </section>
+    <>
+      <section className="dx-empty-card">
+        <span className="dx-empty-icon"><Icon name="play" size={26} fill /></span>
+        <h2>No courses yet</h2>
+        <p>
+          {courses.length === 0
+            ? "Courses haven't been published yet. Check back soon."
+            : "Choose a plan below and your courses appear here. Each plan gives access for a set time (7 days, 31 days or lifetime), shown on every course."}
+        </p>
+        <Link href="/plans" className="dx-solid-btn">Compare all plans →</Link>
+      </section>
+
+      {recommended.length > 0 && (
+        <section className="dx-store">
+          <div className="dx-store-head">
+            <h2>Recommended courses</h2>
+            <p>Pick a plan to unlock them. Your account is ready the moment payment is confirmed.</p>
+          </div>
+          <div className="dx-store-grid">
+            {recommended.map((c) => {
+              const o = offers[c.id];
+              const ls = lessonsByCourse[c.id] || [];
+              const total = ls.reduce((s, l) => s + (l.duration_seconds || 0), 0);
+              const img = thumbUrl(supabase, c.thumbnail_path) || FALLBACK_THUMBS[c.slug];
+              return (
+                <article className="dx-store-card" key={c.id}>
+                  <div className="dx-store-img">
+                    {img ? <img src={img} alt={c.title} /> : <div className="dx-course-ph"><Icon name="play" size={30} /></div>}
+                    {c.level && <span className="dx-level">{c.level}</span>}
+                  </div>
+                  <div className="dx-store-body">
+                    <h3>{c.title}</h3>
+                    <p className="dx-clamp">{c.description}</p>
+                    <div className="dx-store-meta">
+                      <span><Icon name="clock" size={14} /> {total > 0 ? fmtTotal(total) : "Lessons being added"}</span>
+                      {ls.length > 0 && <span><Icon name="list" size={14} /> {ls.length} lesson{ls.length === 1 ? "" : "s"}</span>}
+                    </div>
+                    <div className="dx-store-buy">
+                      <div>
+                        <strong>{naira(o.price_ngn)}</strong>
+                        <small>{o.title} · {o.access_days >= LIFETIME_DAYS ? "lifetime" : `${o.access_days}-day pass`}</small>
+                      </div>
+                      <Link href={`/checkout?kind=package&id=${o.id}`} className="dx-solid-btn">Enrol Now</Link>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </>
   );
 
   return (
     <div className="dx">
-      <header className="dx-topbar">
-        <button className="dx-burger" onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="Menu">☰</button>
-        <Link href="/dashboard" className="brand">
+      <aside className={sidebarOpen ? "dx-sidebar open" : "dx-sidebar"}>
+        <Link href="/dashboard" className="brand dx-sbrand">
           <span className="brand-icon">▶</span>
           <span>AI Video<br />Academy</span>
         </Link>
-
-        <nav className="dx-nav">
-          <button className={activeTab === "Dashboard" ? "pill" : ""} onClick={() => go("Dashboard")}>Home</button>
-          <button onClick={() => go("Featured Courses")}>Courses <Icon name="chevron" size={14} /></button>
-          <button onClick={() => go("My Courses")}>My Library</button>
-          <Link href="/plans">Pricing</Link>
-          <button onClick={() => go("Support")}>Support</button>
+        <nav>
+          {MENU.map(([icon, label]) => (
+            <button key={label} className={activeTab === label ? "dx-side-link active" : "dx-side-link"} onClick={() => go(label)}>
+              <Icon name={icon} size={20} /> {label}
+            </button>
+          ))}
+          <button className="dx-side-link" onClick={logOut}><Icon name="logout" size={20} /> Log Out</button>
         </nav>
 
-        <div className="dx-search">
-          <input
-            placeholder="Search tutorials..."
-            aria-label="Search tutorials"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === "Escape" && setQuery("")}
-          />
-          <Icon name="search" size={18} />
-          {query.trim().length > 0 && (
-            <div className="dx-pop dx-results" role="listbox">
-              {results.length === 0 && <p className="dx-pop-empty">No tutorials match “{query.trim()}”.</p>}
-              {results.map((r) => (
-                <button key={r.key} onClick={() => { setQuery(""); r.open(); }}>
-                  <strong>{r.title}</strong>
-                  <small>{r.sub}</small>
-                </button>
-              ))}
-            </div>
-          )}
+        <div className="dx-premium">
+          <span className="dx-crown">♛</span>
+          <h3>Go Premium</h3>
+          <p>Lifetime access to every course.</p>
+          <Link href="/plans" className="dx-solid-btn">Upgrade Now →</Link>
         </div>
+      </aside>
+      {sidebarOpen && <div className="dx-scrim" onClick={() => setSidebarOpen(false)} />}
 
-        <div className="dx-bellwrap">
-          <button className="dx-bell" aria-label="Notifications" onClick={() => setBellOpen((v) => !v)}>
-            <Icon name="bell" size={22} />
-            {alerts.length > 0 && <i>{alerts.length}</i>}
-          </button>
-          {bellOpen && (
-            <div className="dx-pop dx-alerts">
-              <h4>Notifications</h4>
-              {alerts.length === 0 && <p className="dx-pop-empty">You&apos;re all caught up.</p>}
-              {alerts.map((a) => (
-                <div className="dx-alert" key={a.key}>
-                  <div><strong>{a.title}</strong><small>{a.sub}</small></div>
-                  {a.href
-                    ? <Link href={a.href} onClick={() => setBellOpen(false)}>{a.cta}</Link>
-                    : <button onClick={() => { setBellOpen(false); a.open(); }}>{a.cta}</button>}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+      <div className="dx-col">
+        <header className="dx-topbar">
+          <button className="dx-burger" onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="Menu">☰</button>
+          <Link href="/dashboard" className="brand dx-topbrand">
+            <span className="brand-icon">▶</span>
+          </Link>
 
-        <div className="dx-user">
-          <span className="avatar">{displayName[0]?.toUpperCase()}</span>
-          <span>{displayName}</span>
-          <Icon name="chevron" size={14} />
-        </div>
-      </header>
-
-      <div className="dx-body">
-        <aside className={sidebarOpen ? "dx-sidebar open" : "dx-sidebar"}>
-          <nav>
-            {MENU.map(([icon, label]) => (
-              <button key={label} className={activeTab === label ? "dx-side-link active" : "dx-side-link"} onClick={() => go(label)}>
-                <Icon name={icon} size={22} /> {label}
-              </button>
-            ))}
-            <button className="dx-side-link" onClick={logOut}><Icon name="logout" size={22} /> Log Out</button>
-          </nav>
-
-          <div className="dx-premium">
-            <span className="dx-crown">♛</span>
-            <h3>Go Premium</h3>
-            <p>Get unlimited access to all AI video tutorials.</p>
-            <Link href="/plans" className="dx-solid-btn">Upgrade Now →</Link>
+          <div className="dx-search" data-pop="search">
+            <input
+              placeholder="Search tutorials..."
+              aria-label="Search tutorials"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+            />
+            <Icon name="search" size={18} />
+            {query.trim().length > 0 && (
+              <div className="dx-pop dx-results" role="listbox">
+                {results.length === 0 && <p className="dx-pop-empty">No tutorials match “{query.trim()}”.</p>}
+                {results.map((r) => (
+                  <button key={r.key} onClick={() => { setQuery(""); r.open(); }}>
+                    <strong>{r.title}</strong>
+                    <small>{r.sub}</small>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-        </aside>
+
+          <div className="dx-bellwrap" data-pop="bell">
+            <button className="dx-bell" aria-label="Notifications" onClick={() => { setBellOpen((v) => !v); setProfileOpen(false); }}>
+              <Icon name="bell" size={22} />
+              {alerts.length > 0 && <i>{alerts.length}</i>}
+            </button>
+            {bellOpen && (
+              <div className="dx-pop dx-alerts">
+                <h4>Notifications</h4>
+                {alerts.length === 0 && <p className="dx-pop-empty">You&apos;re all caught up.</p>}
+                {alerts.map((a) => (
+                  <div className="dx-alert" key={a.key}>
+                    <div><strong>{a.title}</strong><small>{a.sub}</small></div>
+                    {a.href
+                      ? <Link href={a.href} onClick={() => setBellOpen(false)}>{a.cta}</Link>
+                      : <button onClick={() => { setBellOpen(false); a.open(); }}>{a.cta}</button>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="dx-profilewrap" data-pop="profile">
+            <button className="dx-user" onClick={() => { setProfileOpen((v) => !v); setBellOpen(false); }} aria-haspopup="menu" aria-expanded={profileOpen}>
+              <span className="avatar">{displayName[0]?.toUpperCase()}</span>
+              <span className="dx-username">{displayName}</span>
+              <Icon name="chevron" size={14} />
+            </button>
+            {profileOpen && (
+              <div className="dx-pop dx-profile" role="menu">
+                <div className="dx-profile-head">
+                  <strong>{displayName}</strong>
+                  <small>{user?.email}</small>
+                </div>
+                <button role="menuitem" onClick={() => { setProfileOpen(false); go("Settings"); }}>Settings</button>
+                <button role="menuitem" onClick={() => { setProfileOpen(false); go("Purchases"); }}>Purchases</button>
+                <button role="menuitem" onClick={() => { setProfileOpen(false); go("Support"); }}>Support</button>
+                <button role="menuitem" className="danger" onClick={logOut}>Log Out</button>
+              </div>
+            )}
+          </div>
+        </header>
 
         <main className="dx-main">
           {loading && <p className="muted">Loading your library…</p>}
@@ -349,7 +436,10 @@ export default function Dashboard() {
                   const status = !a ? "NOT ENROLLED" : a.active ? (isLifetime(a.expiresAt) ? "YOURS · LIFETIME ACCESS" : `YOURS · ${daysLeft(a.expiresAt)} DAYS LEFT`) : "ACCESS ENDED";
                   return (
                     <article className="dx-course" key={c.id}>
-                      {img ? <img src={img} alt={c.title} /> : <div className="dx-course-ph"><Icon name="play" size={30} /></div>}
+                      <div className="dx-course-imgwrap">
+                        {img ? <img src={img} alt={c.title} /> : <div className="dx-course-ph"><Icon name="play" size={30} /></div>}
+                        {c.level && <span className="dx-level">{c.level}</span>}
+                      </div>
                       <div className="dx-course-body">
                         <small className={a?.active ? "" : "dim"}>{status}</small>
                         <h3>{c.title}</h3>
@@ -359,7 +449,7 @@ export default function Dashboard() {
                             {percent(c) === 100 ? "Review Course" : "Continue Course"} →
                           </button>
                         ) : a ? (
-                          <Link className="dx-solid-btn" href={`/checkout?kind=course&id=${c.id}`}>Buy again — {naira(c.price_ngn)}</Link>
+                          <Link className="dx-solid-btn" href={`/checkout?kind=course&id=${c.id}`}>Renew access — {naira(c.price_ngn)}</Link>
                         ) : (
                           <Link className="dx-outline-btn" href={`/courses/${c.slug}`}>View course →</Link>
                         )}
@@ -375,7 +465,7 @@ export default function Dashboard() {
             <section>
               <span className="section-label">YOUR PURCHASES</span>
               <h1 className="dx-h1">My Courses</h1>
-              <p className="muted">Your plan sets how long each course stays available.</p>
+              <p className="muted">Each plan gives you access for a set time (7 days, 31 days or lifetime). The time left is shown on every course.</p>
               {purchasedCourses.length === 0 && Empty}
               <div className="dx-course-grid">
                 {purchasedCourses.map((c) => {
@@ -397,7 +487,7 @@ export default function Dashboard() {
                             {percent(c) === 100 ? "Review Course" : "Continue Course"} →
                           </button>
                         ) : (
-                          <Link className="dx-solid-btn" href={`/checkout?kind=course&id=${c.id}`}>Buy again — {naira(c.price_ngn)}</Link>
+                          <Link className="dx-solid-btn" href={`/checkout?kind=course&id=${c.id}`}>Renew access — {naira(c.price_ngn)}</Link>
                         )}
                       </div>
                     </article>

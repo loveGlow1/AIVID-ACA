@@ -1,7 +1,7 @@
 .adm { max-width: 900px; margin: 0 auto; padding: 36px 20px 80px; background: var(--bg); min-height: 100vh; }
 .adm h1 { margin: 6px 0 0; font-size: 28px; }
 .adm-head { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin-bottom: 20px; }
-.adm-card { background: #111; border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-top: 18px; }
+.adm-card { background: #121212; border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-top: 18px; }
 .adm-card h2 { margin: 0 0 16px; font-size: 19px; }
 .adm-sub { margin: 24px 0 10px; font-size: 15px; color: var(--green); }
 .adm-form { display: grid; gap: 14px; }
