@@ -81,13 +81,13 @@ export default function Welcome() {
         {phase === "password" && (
           <>
             <h1>Payment confirmed 🎉</h1>
-            <p className="auth-sub">Your account <strong>{email}</strong> is ready. Choose a password so you can sign back in later.</p>
+            <p className="auth-sub">Your account <strong>{email}</strong> is ready. Choose a password to finish. You&apos;ll need it to sign back in.</p>
             <form onSubmit={savePassword} className="auth-form">
               <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} autoComplete="new-password" placeholder="At least 8 characters" required /></label>
               {message && <p className="auth-msg error" role="alert">{message}</p>}
               <button className="btn btn-primary auth-submit" disabled={busy}>{busy ? "Saving…" : "Open my library"}</button>
             </form>
-            <p className="auth-switch"><button type="button" className="auth-link" onClick={() => router.replace("/dashboard")}>Skip for now</button></p>
+            <p className="co-note" style={{ textAlign: "center", marginTop: 14 }}>You&apos;ll use this email and password to sign back in.</p>
           </>
         )}
 
