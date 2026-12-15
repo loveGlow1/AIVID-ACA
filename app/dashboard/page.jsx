@@ -6,11 +6,12 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Icon from "@/components/Icon";
 import CoursePlayer from "@/components/CoursePlayer";
-import { naira, fmtDate, daysLeft, isLifetime, thumbUrl, safeName, downloadPrivate } from "@/lib/academy";
+import { naira, fmtDate, daysLeft, isLifetime, thumbUrl, safeName, downloadPrivate, FALLBACK_THUMBS } from "@/lib/academy";
 import "./dashboard.css";
 
 const MENU = [
   ["home", "Dashboard"],
+  ["star", "Featured Courses"],
   ["play", "My Courses"],
   ["download", "Downloads"],
   ["cart", "Purchases"],
@@ -119,7 +120,7 @@ export default function Dashboard() {
           ? "Courses haven't been published yet. Check back soon."
           : "Once you buy a course it appears here and stays available for 31 days."}
       </p>
-      <Link href="/#courses" className="dx-solid-btn">Browse Courses →</Link>
+      <button className="dx-solid-btn" onClick={() => go("Featured Courses")}>Browse Featured Courses →</button>
       {isAdmin && <Link href="/admin" className="dx-outline-btn">Open admin to upload courses</Link>}
     </section>
   );
@@ -135,7 +136,7 @@ export default function Dashboard() {
 
         <nav className="dx-nav">
           <Link href="/" className="pill">Home</Link>
-          <Link href="/#courses">Courses <Icon name="chevron" size={14} /></Link>
+          <button onClick={() => go("Featured Courses")}>Courses <Icon name="chevron" size={14} /></button>
           <button onClick={() => go("My Courses")}>My Library</button>
           <Link href="/#pricing">Pricing</Link>
           <Link href="/#about">About</Link>
@@ -197,8 +198,44 @@ export default function Dashboard() {
                 allCourses={courses}
                 purchasedCourses={purchasedCourses}
                 onSelectCourse={openCourse}
+                onBrowse={() => go("Featured Courses")}
               />
             ) : Empty
+          )}
+
+          {!loading && activeTab === "Featured Courses" && (
+            <section>
+              <span className="section-label">EXPLORE</span>
+              <h1 className="dx-h1">Featured Courses</h1>
+              <p className="muted">Everything on the academy, with your own access shown on each course.</p>
+              {courses.length === 0 && <p className="muted">New courses are on the way.</p>}
+              <div className="dx-course-grid">
+                {courses.map((c) => {
+                  const a = accessByCourse[c.id];
+                  const img = thumbUrl(supabase, c.thumbnail_path) || FALLBACK_THUMBS[c.slug];
+                  const status = !a ? "NOT ENROLLED" : a.active ? (isLifetime(a.expiresAt) ? "YOURS · LIFETIME ACCESS" : `YOURS · ${daysLeft(a.expiresAt)} DAYS LEFT`) : "ACCESS ENDED";
+                  return (
+                    <article className="dx-course" key={c.id}>
+                      {img ? <img src={img} alt={c.title} /> : <div className="dx-course-ph"><Icon name="play" size={30} /></div>}
+                      <div className="dx-course-body">
+                        <small className={a?.active ? "" : "dim"}>{status}</small>
+                        <h3>{c.title}</h3>
+                        <p className="dx-clamp">{c.description}</p>
+                        {a?.active ? (
+                          <button className="dx-solid-btn" onClick={() => openCourse(c.id)}>
+                            {percent(c) === 100 ? "Review Course" : "Continue Course"} →
+                          </button>
+                        ) : a ? (
+                          <Link className="dx-solid-btn" href={`/checkout?kind=course&id=${c.id}`}>Buy again — {naira(c.price_ngn)}</Link>
+                        ) : (
+                          <Link className="dx-outline-btn" href={`/courses/${c.slug}`}>View course →</Link>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
           )}
 
           {!loading && activeTab === "My Courses" && (

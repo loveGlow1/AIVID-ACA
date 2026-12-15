@@ -33,7 +33,7 @@ function Stars({ value, onPick, size = 18 }) {
 
 export default function CoursePlayer({
   supabase, user, displayName, course, lessons, access, progress, onProgress,
-  allCourses, purchasedCourses, onSelectCourse
+  allCourses, purchasedCourses, onSelectCourse, onBrowse
 }) {
   const videoRef = useRef(null);
   const lastSave = useRef(0);
@@ -330,7 +330,7 @@ export default function CoursePlayer({
                 {others.map((c) => (
                   <div className="dx-file" key={c.id}>
                     <div><h3>{c.title}</h3><p>{naira(c.price_ngn)} · {c.access_days} days access</p></div>
-                    <Link href="/#courses" className="dx-outline-btn">View</Link>
+                    <Link href={`/courses/${c.slug}`} className="dx-outline-btn">View</Link>
                   </div>
                 ))}
               </div>
@@ -358,7 +358,7 @@ export default function CoursePlayer({
         <section className="dx-keep">
           <h3>Keep Learning</h3>
           <p>Explore more premium AI video tutorials today.</p>
-          <Link href="/#courses" className="dx-solid-btn">Browse More Courses →</Link>
+          <button type="button" className="dx-solid-btn" onClick={onBrowse}>Browse More Courses →</button>
         </section>
       </div>
     </>
