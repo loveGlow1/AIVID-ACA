@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState } from "react";
 
 const myCourses = [
@@ -13,7 +15,7 @@ const myCourses = [
     category: "AI VIDEO",
     progress: 35,
     lessons: "12 lessons",
-    image: "https://images.unsplash.com/photo-1536240478700-b869070f9279?w=800"
+    image: "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=800"
   },
   {
     title: "AI Commercial Production",
