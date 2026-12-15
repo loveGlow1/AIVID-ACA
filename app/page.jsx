@@ -33,7 +33,7 @@ const categories = [
 
 // Curriculum showcase only: no prices here. Buying happens in the pricing plans below.
 const showcase = [
-  { title: "AI Movie Magic", desc: "Create blockbuster movies using AI.", tier: "Complete Course", tag: "Best Seller", tagIcon: "trophy", image: "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800" },
+  { title: "AI Movie Starter", desc: "Create blockbuster movies using AI.", tier: "Complete Course", tag: "Best Seller", tagIcon: "trophy", image: "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800" },
   { title: "AI Video Mastery", desc: "Master professional AI video creation.", tier: "Complete Course", tag: "Popular", tagIcon: "flame", image: "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=800" },
   { title: "Complete AI Video Bundle", desc: "All essential tutorials in one package.", tier: "Premium Bundle", tag: "Best Value", tagIcon: "gem", image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=800" }
 ];
@@ -61,7 +61,7 @@ const plans = [
   },
   {
     name: "Complete Course", price: 30600, featured: true, icon: null, caption: "Best value for creators",
-    items: ["Full access to AI Movie Magic & AI Video Mastery + resources", "31 days access"]
+    items: ["Full access to AI Movie Starter & AI Video Mastery + resources", "31 days access"]
   },
   {
     name: "Premium Bundle", price: 300000, featured: false, icon: "gem", caption: "One-time payment · lifetime access",
