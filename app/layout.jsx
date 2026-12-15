@@ -1,4 +1,10 @@
+import { Inter, Hanken_Grotesk, Doto } from "next/font/google";
 import "./globals.css";
+
+// Same idea as emergent.sh: grotesque headings, Inter body, dot-matrix labels.
+const body = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-body", display: "swap" });
+const heading = Hanken_Grotesk({ subsets: ["latin", "latin-ext"], variable: "--font-heading", display: "swap" });
+const special = Doto({ subsets: ["latin"], variable: "--font-special", display: "swap" });
 
 export const metadata = {
   title: "AI Video Academy — Master AI Video Creation Today",
@@ -8,7 +14,11 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${body.variable} ${heading.variable} ${special.variable}`}>
+      <head>
+        {/* lets CSS hide not-yet-revealed elements only when JavaScript is running */}
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+      </head>
       <body>{children}</body>
     </html>
   );

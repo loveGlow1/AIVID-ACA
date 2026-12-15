@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { publicClient } from "@/lib/supabase/public";
 import { naira } from "@/lib/academy";
+import Motion from "@/components/Motion";
 
 export const revalidate = 60; // refresh published courses/packages every minute
 
@@ -87,6 +88,7 @@ export default async function Home() {
 
   return (
     <div className="site">
+      <Motion />
       <header className="navbar">
         <Link href="/" className="brand">
           <span className="brand-icon">▶</span>
@@ -151,7 +153,7 @@ export default async function Home() {
         </section>
 
         <section className="section" id="categories">
-          <div className="section-heading">
+          <div className="section-heading" data-reveal>
             <div>
               <span className="section-label">EXPLORE</span>
               <h2>Explore AI Tutorial Categories</h2>
@@ -160,8 +162,8 @@ export default async function Home() {
           </div>
 
           <div className="photo-grid">
-            {categories.map((c) => (
-              <a href="#courses" className="photo-card" key={c.title}>
+            {categories.map((c, i) => (
+              <a href="#courses" className="photo-card" key={c.title} data-reveal style={{ "--d": `${i * 70}ms` }}>
                 <img src={c.image} alt={c.title} />
                 <div className="photo-card-text">
                   <h3>{c.title}</h3>
@@ -174,7 +176,7 @@ export default async function Home() {
         </section>
 
         <section className="section" id="courses">
-          <div className="section-heading">
+          <div className="section-heading" data-reveal>
             <div>
               <span className="section-label">CURRICULUM PREVIEW</span>
               <h2>Featured Courses</h2>
@@ -183,10 +185,10 @@ export default async function Home() {
           </div>
 
           <div className="course-grid">
-            {showcase.map((course) => {
+            {showcase.map((course, i) => {
               const tier = planCards.find((x) => x.name === course.tier);
               return (
-              <article className="course-card" key={course.title}>
+              <article className="course-card" key={course.title} data-reveal style={{ "--d": `${i * 120}ms` }}>
                 <div className="course-image">
                   <img src={course.image} alt={course.title} />
                   <span className="course-tag"><TagIcon name={course.tagIcon} />{course.tag}</span>
@@ -212,14 +214,14 @@ export default async function Home() {
 
         <section className="section pr-section" id="pricing">
           <div className="pr-glow" aria-hidden="true" />
-          <div className="pr-heading">
+          <div className="pr-heading" data-reveal>
             <h2>Simple, Transparent Pricing</h2>
             <p>Choose the perfect plan to master AI video generation and storytelling</p>
           </div>
 
           <div className="pr-grid">
-            {planCards.map((p) => (
-              <div className={p.featured ? "pr-card featured" : "pr-card"} key={p.name}>
+            {planCards.map((p, i) => (
+              <div className={p.featured ? "pr-card featured" : "pr-card"} key={p.name} data-reveal style={{ "--d": `${i * 140}ms` }}>
                 {p.featured && <span className="pr-badge">MOST POPULAR</span>}
                 <div className={p.icon ? "pr-title" : "pr-title center"}>
                   {p.icon && <span className="pr-icon"><TagIcon name={p.icon} size={20} /></span>}
@@ -245,7 +247,7 @@ export default async function Home() {
         </section>
 
         <section className="section duo" id="about">
-          <div className="panel">
+          <div className="panel" data-reveal>
             <h3>How It Works</h3>
             <ol className="how-list">
               <li><b>1</b><span>Choose a course or package.</span></li>
@@ -254,7 +256,7 @@ export default async function Home() {
             </ol>
           </div>
 
-          <div className="panel cta-panel">
+          <div className="panel cta-panel" data-reveal style={{ "--d": "140ms" }}>
             <img className="cta-rocket" src="/rocket.png" alt="" width="96" height="96" />
             <h3>Start Your AI Journey Right Now!</h3>
             <p>Join creators, filmmakers and entrepreneurs using AI.</p>
