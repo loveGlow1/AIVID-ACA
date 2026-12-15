@@ -113,6 +113,9 @@ async function fulfil(reference: string) {
   let created = false;
   let { data: userId } = await sb.rpc("academy_find_user", { p_email: order.email });
   if (!userId) {
+    // the database only accepts a new account for an email we have just verified a payment for
+    const { error: allowErr } = await sb.rpc("academy_allow_signup", { p_email: order.email });
+    if (allowErr) throw new HttpError(500, "Could not create your account.");
     const { data, error } = await sb.auth.admin.createUser({
       email: order.email,
       email_confirm: true,
