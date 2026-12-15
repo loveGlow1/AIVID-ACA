@@ -23,7 +23,7 @@ const courses = [
 ];
 
 const plans = [
-  { name: "Individual Tutorial", price: "₦15,000", items: ["Video + PDF", "Lifetime access"], cta: "Buy Now", featured: false },
+  { name: "Individual Tutorial", price: "₦15,950", items: ["Video + PDF", "Lifetime access"], cta: "Buy Now", featured: false },
   { name: "Complete Course", price: "₦25,960", items: ["Full course + resources", "Lifetime access"], cta: "Get Started", featured: true },
   { name: "Premium Bundle", price: "₦60,940", items: ["All courses + bonuses", "Lifetime access"], cta: "Buy Now", featured: false }
 ];
