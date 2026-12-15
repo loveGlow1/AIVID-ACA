@@ -83,8 +83,8 @@ export default function Home() {
           <div className="hero-visual">
             <div className="hero-glow" />
             <img
-              src="https://images.unsplash.com/photo-1535223289827-42f1e9919769?w=1200"
-              alt="Futuristic digital creative production"
+              src="/hero.jpg"
+              alt="AI-generated hero: a creator and a chrome robot beside a clapperboard reading Create, Edit, Inspire"
             />
             <div className="floating-card">
               <span className="live-dot" />

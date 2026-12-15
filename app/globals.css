@@ -853,3 +853,5 @@ button { font: inherit; cursor: pointer; }
   .mini-plans { grid-template-columns: 1fr; }
   .footer-cols { grid-template-columns: 1fr 1fr; }
 }
+
+.hero-visual img { object-position: 35% center; }
