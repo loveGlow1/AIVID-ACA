@@ -3,7 +3,7 @@
 //   POST /checkout  { email, name, kind: "course"|"package", id }  -> { authorization_url, reference }
 //   POST /webhook   (Paystack, HMAC-SHA512 signed)                 -> fulfils the order
 //   POST /claim     { reference }                                   -> verifies payment, returns a one-time login
-// Secrets needed: PAYSTACK_SECRET_KEY, SITE_URL (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are built in).
+// Secrets: PAYSTACK_SECRET_KEY (required); SITE_URL (optional, defaults to https://aivid-aca.vercel.app).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -72,8 +72,7 @@ async function checkout(req: Request) {
   const { data: item } = await sb.from(table).select("id, title, price_ngn, published").eq("id", id).maybeSingle();
   if (!item || !item.published) throw new HttpError(404, "That item isn't available.");
 
-  const site = (Deno.env.get("SITE_URL") || "").replace(/\/$/, "");
-  if (!site) throw new HttpError(503, "Payments are not set up yet.");
+  const site = (Deno.env.get("SITE_URL") || "https://aivid-aca.vercel.app").replace(/\/$/, "");
 
   const reference = `aa_${randomHex(16)}`;
   const { error } = await sb.from("academy_orders").insert({
