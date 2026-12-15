@@ -152,13 +152,8 @@ export default async function Home() {
             <div className="hero-glow" />
             <img
               src="/hero.jpg"
-              alt="AI-generated hero: a creator and a chrome robot beside a clapperboard reading Create, Edit, Inspire"
+              alt="AI-generated hero: two creators and a chrome robot beside a clapperboard reading Create, Edit, Inspire"
             />
-            <div className="floating-card">
-              <span className="live-dot" />
-              PREMIUM VIDEO LESSONS
-              <strong>Create · Edit · Inspire</strong>
-            </div>
           </div>
         </section>
 
