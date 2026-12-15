@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import "./dashboard.css";
 
 const ICONS = {
@@ -226,6 +228,20 @@ function CoursePlayer({ onBack }) {
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState("Dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [user, setUser] = useState(null);
+  const router = useRouter();
+
+  useEffect(() => {
+    createClient().auth.getUser().then(({ data }) => setUser(data.user));
+  }, []);
+
+  const displayName = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Creator";
+
+  async function logOut() {
+    await createClient().auth.signOut();
+    router.replace("/login");
+    router.refresh();
+  }
 
   const go = (label) => {
     setActiveTab(label);
@@ -261,8 +277,8 @@ export default function Dashboard() {
         </button>
 
         <div className="dx-user">
-          <span className="avatar">C</span>
-          <span>Creator</span>
+          <span className="avatar">{displayName[0]?.toUpperCase()}</span>
+          <span>{displayName}</span>
           <Icon name="chevron" size={14} />
         </div>
       </header>
@@ -279,7 +295,7 @@ export default function Dashboard() {
                 <Icon name={icon} size={22} /> {label}
               </button>
             ))}
-            <Link href="/" className="dx-side-link"><Icon name="logout" size={22} /> Log Out</Link>
+            <button className="dx-side-link" onClick={logOut}><Icon name="logout" size={22} /> Log Out</button>
           </nav>
 
           <div className="dx-premium">

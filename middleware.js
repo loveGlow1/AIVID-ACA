@@ -1,0 +1,54 @@
+import { NextResponse } from "next/server";
+import { createServerClient } from "@supabase/ssr";
+
+export async function middleware(request) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const { pathname } = request.nextUrl;
+  const isProtected = pathname.startsWith("/dashboard");
+  const isAuthPage = pathname === "/login" || pathname === "/signup";
+
+  // Auth not configured: keep protected pages locked rather than open.
+  if (!url || !key) {
+    if (isProtected) {
+      const to = request.nextUrl.clone();
+      to.pathname = "/login";
+      to.search = "";
+      return NextResponse.redirect(to);
+    }
+    return NextResponse.next();
+  }
+
+  let response = NextResponse.next({ request });
+  const supabase = createServerClient(url, key, {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll(list) {
+        list.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = NextResponse.next({ request });
+        list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+      }
+    }
+  });
+
+  // getUser() validates the session with Supabase (getSession() alone can be spoofed).
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (isProtected && !user) {
+    const to = request.nextUrl.clone();
+    to.pathname = "/login";
+    to.search = `?next=${encodeURIComponent(pathname)}`;
+    return NextResponse.redirect(to);
+  }
+  if (isAuthPage && user) {
+    const to = request.nextUrl.clone();
+    to.pathname = "/dashboard";
+    to.search = "";
+    return NextResponse.redirect(to);
+  }
+  return response;
+}
+
+export const config = {
+  matcher: ["/dashboard/:path*", "/login", "/signup"]
+};
