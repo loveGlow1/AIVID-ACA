@@ -60,7 +60,7 @@ const plans = [
     items: ["Core AI video fundamentals (Video + PDF)", "31 days access"]
   },
   {
-    name: "Complete Course", price: 25960, featured: true, icon: null, caption: "Best value for creators",
+    name: "Complete Course", price: 30600, featured: true, icon: null, caption: "Best value for creators",
     items: ["Full access to AI Movie Magic & AI Video Mastery + resources", "31 days access"]
   },
   {
