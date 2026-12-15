@@ -950,3 +950,8 @@ button { font: inherit; cursor: pointer; }
   .newsletter { flex-wrap: wrap; }
   .newsletter input { min-width: 0; flex: 1 1 180px; }
 }
+.course-bottom { justify-content: space-between !important; gap: 12px; }
+.course-bottom .btn { width: auto !important; flex-shrink: 0; padding: 11px 14px !important; }
+.course-tier { display: grid; gap: 2px; min-width: 0; }
+.course-tier strong { color: var(--green); font-size: 20px; line-height: 1.1; }
+.course-tier small { color: var(--muted); font-size: 11px; white-space: nowrap; }

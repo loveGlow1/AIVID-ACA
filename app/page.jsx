@@ -33,9 +33,9 @@ const categories = [
 
 // Curriculum showcase only: no prices here. Buying happens in the pricing plans below.
 const showcase = [
-  { title: "AI Movie Magic", desc: "Create blockbuster movies using AI.", tag: "Best Seller", tagIcon: "trophy", image: "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800" },
-  { title: "AI Video Mastery", desc: "Master professional AI video creation.", tag: "Popular", tagIcon: "flame", image: "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=800" },
-  { title: "Complete AI Video Bundle", desc: "All essential tutorials in one package.", tag: "Best Value", tagIcon: "gem", image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=800" }
+  { title: "AI Movie Magic", desc: "Create blockbuster movies using AI.", tier: "Complete Course", tag: "Best Seller", tagIcon: "trophy", image: "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800" },
+  { title: "AI Video Mastery", desc: "Master professional AI video creation.", tier: "Complete Course", tag: "Popular", tagIcon: "flame", image: "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=800" },
+  { title: "Complete AI Video Bundle", desc: "All essential tutorials in one package.", tier: "Premium Bundle", tag: "Best Value", tagIcon: "gem", image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=800" }
 ];
 
 const TAG_ICONS = {
@@ -178,7 +178,9 @@ export default async function Home() {
           </div>
 
           <div className="course-grid">
-            {showcase.map((course) => (
+            {showcase.map((course) => {
+              const tier = planCards.find((x) => x.name === course.tier);
+              return (
               <article className="course-card" key={course.title}>
                 <div className="course-image">
                   <img src={course.image} alt={course.title} />
@@ -190,11 +192,16 @@ export default async function Home() {
                   <h3>{course.title}</h3>
                   <p>{course.desc}</p>
                   <div className="course-bottom">
+                    <div className="course-tier">
+                      <strong>{tier.price}</strong>
+                      <small>Included in {tier.name}</small>
+                    </div>
                     <a href="#pricing" className="btn btn-primary">Preview Curriculum</a>
                   </div>
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
         </section>
 
@@ -226,7 +233,7 @@ export default async function Home() {
                 </ul>
                 {p.href
                   ? <Link href={p.href} className={p.featured ? "btn btn-primary pr-btn" : "btn btn-outline pr-btn"}>Get Started</Link>
-                  : <span className={p.featured ? "btn btn-primary pr-btn soon-solid" : "btn btn-outline pr-btn soon"}>Coming Soon</span>}
+                  : <span className={p.featured ? "btn btn-primary pr-btn soon-solid" : "btn btn-outline pr-btn soon"}>Currently unavailable</span>}
               </div>
             ))}
           </div>
