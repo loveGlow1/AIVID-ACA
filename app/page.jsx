@@ -18,7 +18,7 @@ const categories = [
 
 const courses = [
   { title: "AI Movie Magic", desc: "Create blockbuster movies using AI.", price: "₦25,960", tag: "BEST SELLER", image: "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800" },
-  { title: "AI Video Mastery", desc: "Master professional AI video creation.", price: "₦25,960", tag: "POPULAR", image: "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=800" },
+  { title: "AI Video Mastery", desc: "Master professional AI video creation.", price: "₦30,600", tag: "POPULAR", image: "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=800" },
   { title: "Complete AI Video Bundle", desc: "All essential tutorials in one package.", price: "₦60,940", tag: "BEST VALUE", image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=800" }
 ];
 
