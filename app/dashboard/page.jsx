@@ -36,7 +36,6 @@ export default function Dashboard() {
   const router = useRouter();
   const [supabase] = useState(() => createClient());
   const [user, setUser] = useState(null);
-  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [courses, setCourses] = useState([]);
@@ -60,12 +59,11 @@ export default function Dashboard() {
     const { data: { user: u } } = await supabase.auth.getUser();
     if (!u) return router.replace("/login");
     setUser(u);
-    const [c, l, p, pr, a, o, pk] = await Promise.all([
+    const [c, l, p, pr, o, pk] = await Promise.all([
       supabase.from("academy_courses").select("*").eq("published", true).order("created_at"),
       supabase.from("academy_lessons").select("*").order("position"),
       supabase.from("academy_purchases").select("*").order("purchased_at", { ascending: false }),
       supabase.from("academy_progress").select("*"),
-      supabase.from("academy_admins").select("user_id").maybeSingle(),
       supabase.from("academy_orders").select("id,reference,kind,package_id,course_id,amount_ngn,status,paid_at").order("created_at", { ascending: false }),
       supabase.from("academy_packages").select("id,title")
     ]);
@@ -75,7 +73,6 @@ export default function Dashboard() {
     setLessons(l.data || []);
     setPurchases(p.data || []);
     setProgress(Object.fromEntries((pr.data || []).map((r) => [r.lesson_id, r])));
-    setIsAdmin(!!a.data);
     setOrders(o.data || []);
     setPackageNames(Object.fromEntries((pk.data || []).map((x) => [x.id, x.title])));
     setLoading(false);
@@ -226,7 +223,6 @@ export default function Dashboard() {
           : "Once you buy a course it appears here and stays available for 31 days."}
       </p>
       <button className="dx-solid-btn" onClick={() => go("Featured Courses")}>Browse Featured Courses →</button>
-      {isAdmin && <Link href="/admin" className="dx-outline-btn">Open admin to upload courses</Link>}
     </section>
   );
 
@@ -305,9 +301,6 @@ export default function Dashboard() {
                 <Icon name={icon} size={22} /> {label}
               </button>
             ))}
-            {isAdmin && (
-              <Link href="/admin" className="dx-side-link"><Icon name="shield" size={22} /> Admin</Link>
-            )}
             <button className="dx-side-link" onClick={logOut}><Icon name="logout" size={22} /> Log Out</button>
           </nav>
 

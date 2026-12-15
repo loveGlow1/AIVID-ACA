@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Icon from "@/components/Icon";
 import { useLive } from "@/lib/live";
@@ -260,15 +260,7 @@ export default function Admin() {
   }
 
   if (state === "loading") return <div className="adm"><p className="muted">Loading…</p></div>;
-  if (state === "denied") {
-    return (
-      <div className="adm">
-        <h1>Admin</h1>
-        <p className="muted">Your account isn&apos;t an admin of this site.</p>
-        <Link href="/dashboard" className="dx-outline-btn">Back to dashboard</Link>
-      </div>
-    );
-  }
+  if (state === "denied") notFound(); // not an admin: the page simply does not exist for you
 
   return (
     <div className="adm">
