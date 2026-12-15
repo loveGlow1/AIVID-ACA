@@ -1,0 +1,17 @@
+.adm { max-width: 900px; margin: 0 auto; padding: 36px 20px 80px; background: var(--bg); min-height: 100vh; }
+.adm h1 { margin: 6px 0 0; font-size: 28px; }
+.adm-head { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin-bottom: 20px; }
+.adm-card { background: #111; border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-top: 18px; }
+.adm-card h2 { margin: 0 0 16px; font-size: 19px; }
+.adm-sub { margin: 24px 0 10px; font-size: 15px; color: var(--green); }
+.adm-form { display: grid; gap: 14px; }
+.adm-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: #ddd; }
+.adm-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.adm-check { display: flex !important; align-items: center; gap: 10px; font-weight: 500 !important; color: var(--muted) !important; }
+.adm-check input { width: auto !important; }
+.adm-inline { grid-template-columns: 1fr auto; }
+.adm-msg { background: rgba(142,240,138,.1); border: 1px solid rgba(142,240,138,.3); color: #cfe; padding: 11px 14px; border-radius: 10px; font-size: 13px; }
+.adm-upload { font-size: 13px; color: var(--muted); }
+.adm-icon-btn { background: none; border: 1px solid #333; color: #ff8b87; border-radius: 9px; padding: 9px; display: grid; place-items: center; }
+.adm-open { border-color: var(--green) !important; }
+.adm .dx-file { flex-wrap: wrap; }

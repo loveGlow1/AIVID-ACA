@@ -31,3 +31,11 @@ Sign up / sign in (email + password and Google) with `/dashboard` gated by middl
 4. Decide whether "Confirm email" stays on (new users must click the emailed link before signing in).
 
 Until the env vars are set, `/dashboard` stays locked and the forms show "Authentication is not configured yet."
+
+## Courses, videos and 31-day access
+
+- Tables (Supabase, all `academy_*`): `courses`, `lessons`, `purchases`, `progress`, `reviews`, `admins`. Row-level security is on for all of them.
+- Videos and PDFs live in **private** storage buckets (`academy-videos`, `academy-files`). A student can only get a signed URL while they have a purchase with `expires_at` in the future. Buying again adds a new purchase row (new 31 days). This is enforced by the database, not just the UI.
+- `/admin` (admins only): create courses, upload lessons (video + optional PDF), publish, and grant access to a student by email.
+- Payments are not connected yet. Until Paystack is wired in, grant access from `/admin`. Paystack's webhook should insert a row into `academy_purchases` with `expires_at = now() + access_days`.
+- Supabase Free limits each upload to 50 MB. Real tutorials need the Pro plan (or an external video host).
