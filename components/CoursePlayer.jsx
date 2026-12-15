@@ -221,7 +221,7 @@ export default function CoursePlayer({
                 <Icon name="lock" size={34} />
                 <h3>Your {course.access_days}-day access has ended</h3>
                 <p>Buy this course again to keep watching.</p>
-                <Link href="/#pricing" className="dx-solid-btn">Buy again — {naira(course.price_ngn)}</Link>
+                <Link href={`/checkout?kind=course&id=${course.id}`} className="dx-solid-btn">Buy again — {naira(course.price_ngn)}</Link>
               </div>
             )}
             {videoState !== "ready" && lesson && (

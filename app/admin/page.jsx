@@ -15,6 +15,16 @@ export default function Admin() {
   const [state, setState] = useState("loading"); // loading | denied | ok
   const [courses, setCourses] = useState([]);
   const [lessons, setLessons] = useState([]);
+  const [packages, setPackages] = useState([]);
+  const [pkgCourses, setPkgCourses] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [badge, setBadge] = useState("");
+  const [pkgTitle, setPkgTitle] = useState("");
+  const [pkgDesc, setPkgDesc] = useState("");
+  const [pkgPrice, setPkgPrice] = useState("");
+  const [pkgDays, setPkgDays] = useState(31);
+  const [pkgScope, setPkgScope] = useState("selected");
+  const [pkgPick, setPkgPick] = useState([]);
   const [openId, setOpenId] = useState(null);
   const [msg, setMsg] = useState("");
 
@@ -41,12 +51,18 @@ export default function Admin() {
     if (!user) return router.replace("/login?next=/admin");
     const { data: admin } = await supabase.from("academy_admins").select("user_id").maybeSingle();
     if (!admin) return setState("denied");
-    const [c, l] = await Promise.all([
+    const [c, l, pk, pc, o] = await Promise.all([
       supabase.from("academy_courses").select("*").order("created_at", { ascending: false }),
-      supabase.from("academy_lessons").select("*").order("position")
+      supabase.from("academy_lessons").select("*").order("position"),
+      supabase.from("academy_packages").select("*").order("created_at", { ascending: false }),
+      supabase.from("academy_package_courses").select("*"),
+      supabase.from("academy_orders").select("*").order("created_at", { ascending: false }).limit(25)
     ]);
     setCourses(c.data || []);
     setLessons(l.data || []);
+    setPackages(pk.data || []);
+    setPkgCourses(pc.data || []);
+    setOrders(o.data || []);
     setState("ok");
   }, [supabase, router]);
 
@@ -70,10 +86,10 @@ export default function Admin() {
       }
       const { data, error } = await supabase.from("academy_courses").insert({
         slug, title: title.trim(), description: description.trim(), price_ngn: priceNum,
-        access_days: Number(days) || 31, allow_download: allowDownload, thumbnail_path, published: false
+        access_days: Number(days) || 31, allow_download: allowDownload, thumbnail_path, published: false, badge: badge.trim() || null
       }).select().single();
       if (error) throw error;
-      setTitle(""); setDescription(""); setPrice(""); setThumb(null);
+      setTitle(""); setDescription(""); setPrice(""); setThumb(null); setBadge("");
       setOpenId(data.id);
       await load();
       setMsg("Course created. Add lessons below, then publish it.");
@@ -146,6 +162,40 @@ export default function Admin() {
     load();
   }
 
+  async function createPackage(e) {
+    e.preventDefault();
+    setMsg("");
+    const priceNum = parseInt(pkgPrice, 10);
+    if (!pkgTitle.trim() || !(priceNum > 0)) return setMsg("Enter a package title and a price above zero.");
+    if (pkgScope === "selected" && pkgPick.length === 0) return setMsg("Tick at least one course, or choose “All courses”.");
+    const { data, error } = await supabase.from("academy_packages").insert({
+      slug: `${slugify(pkgTitle)}-${Math.random().toString(36).slice(2, 6)}`,
+      title: pkgTitle.trim(), description: pkgDesc.trim(), price_ngn: priceNum,
+      access_days: Number(pkgDays) || 31, scope: pkgScope, published: false
+    }).select().single();
+    if (error) return setMsg(error.message);
+    if (pkgScope === "selected") {
+      const { error: e2 } = await supabase.from("academy_package_courses").insert(pkgPick.map((course_id) => ({ package_id: data.id, course_id })));
+      if (e2) return setMsg(e2.message);
+    }
+    setPkgTitle(""); setPkgDesc(""); setPkgPrice(""); setPkgPick([]);
+    setMsg("Package created. Publish it to put it on the pricing section.");
+    load();
+  }
+
+  async function togglePackage(pk) {
+    const { error } = await supabase.from("academy_packages").update({ published: !pk.published }).eq("id", pk.id);
+    setMsg(error ? error.message : pk.published ? "Package unpublished." : "Package published.");
+    load();
+  }
+
+  async function removePackage(pk) {
+    if (!confirm(`Delete package "${pk.title}"? Past purchases stay valid.`)) return;
+    const { error } = await supabase.from("academy_packages").delete().eq("id", pk.id);
+    setMsg(error ? error.message : "Package deleted.");
+    load();
+  }
+
   async function grant(e) {
     e.preventDefault();
     setMsg("");
@@ -188,6 +238,7 @@ export default function Admin() {
             <label>Access (days)<input type="number" min="1" value={days} onChange={(e) => setDays(e.target.value)} /></label>
             <label>Thumbnail<input type="file" accept="image/*" onChange={(e) => setThumb(e.target.files[0] || null)} /></label>
           </div>
+          <label>Tag on the course card (optional)<input value={badge} onChange={(e) => setBadge(e.target.value)} maxLength={24} placeholder="Best Seller" /></label>
           <label className="adm-check">
             <input type="checkbox" checked={allowDownload} onChange={(e) => setAllowDownload(e.target.checked)} />
             Let students download the MP4s (they could then keep them after access ends)
@@ -209,6 +260,67 @@ export default function Admin() {
               <button className="dx-outline-btn" onClick={() => setOpenId(openId === c.id ? null : c.id)}>{openId === c.id ? "Close" : "Manage"}</button>
               <button className="dx-outline-btn" onClick={() => togglePublish(c)}>{c.published ? "Unpublish" : "Publish"}</button>
               <button className="adm-icon-btn" onClick={() => removeCourse(c)} aria-label="Delete course"><Icon name="trash" size={18} /></button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="adm-card">
+        <h2>Packages</h2>
+        <p className="muted">A package sells access to several courses (or every published course) at one price. These fill the pricing section on the home page.</p>
+        <div className="dx-file-list">
+          {packages.length === 0 && <p className="muted">No packages yet.</p>}
+          {packages.map((pk) => (
+            <div className="dx-file" key={pk.id}>
+              <div>
+                <h3>{pk.title}</h3>
+                <p>{naira(pk.price_ngn)} · {pk.access_days} days · {pk.scope === "all" ? "all courses" : `${pkgCourses.filter((x) => x.package_id === pk.id).length} courses`} · {pk.published ? "Published" : "Draft"}</p>
+              </div>
+              <button className="dx-outline-btn" onClick={() => togglePackage(pk)}>{pk.published ? "Unpublish" : "Publish"}</button>
+              <button className="adm-icon-btn" onClick={() => removePackage(pk)} aria-label="Delete package"><Icon name="trash" size={18} /></button>
+            </div>
+          ))}
+        </div>
+        <h3 className="adm-sub">New package</h3>
+        <form onSubmit={createPackage} className="adm-form">
+          <label>Title<input value={pkgTitle} onChange={(e) => setPkgTitle(e.target.value)} placeholder="Premium Bundle" required /></label>
+          <label>Description<textarea value={pkgDesc} onChange={(e) => setPkgDesc(e.target.value)} rows={2} /></label>
+          <div className="adm-row">
+            <label>Price (₦)<input type="number" min="1" value={pkgPrice} onChange={(e) => setPkgPrice(e.target.value)} required /></label>
+            <label>Access (days)<input type="number" min="1" value={pkgDays} onChange={(e) => setPkgDays(e.target.value)} /></label>
+            <label>Includes
+              <select value={pkgScope} onChange={(e) => setPkgScope(e.target.value)}>
+                <option value="selected">Courses I tick</option>
+                <option value="all">All published courses</option>
+              </select>
+            </label>
+          </div>
+          {pkgScope === "selected" && (
+            <div className="adm-ticks">
+              {courses.length === 0 && <span className="muted">Create a course first.</span>}
+              {courses.map((c) => (
+                <label key={c.id} className="adm-check">
+                  <input type="checkbox" checked={pkgPick.includes(c.id)} onChange={(e) => setPkgPick(e.target.checked ? [...pkgPick, c.id] : pkgPick.filter((x) => x !== c.id))} />
+                  {c.title}
+                </label>
+              ))}
+            </div>
+          )}
+          <button className="dx-solid-btn">Create package</button>
+        </form>
+      </section>
+
+      <section className="adm-card">
+        <h2>Recent orders</h2>
+        {orders.length === 0 && <p className="muted">No orders yet.</p>}
+        <div className="dx-file-list">
+          {orders.map((o) => (
+            <div className="dx-file" key={o.id}>
+              <div>
+                <h3>{o.email}</h3>
+                <p>{o.kind} · {naira(o.amount_ngn)} · {new Date(o.created_at).toLocaleString("en-GB")}</p>
+              </div>
+              <span className={o.status === "paid" ? "dx-pill ok" : o.status === "failed" ? "dx-pill off" : "dx-pill"}>{o.status}</span>
             </div>
           ))}
         </div>

@@ -39,3 +39,15 @@ Until the env vars are set, `/dashboard` stays locked and the forms show "Authen
 - `/admin` (admins only): create courses, upload lessons (video + optional PDF), publish, and grant access to a student by email.
 - Payments are not connected yet. Until Paystack is wired in, grant access from `/admin`. Paystack's webhook should insert a row into `academy_purchases` with `expires_at = now() + access_days`.
 - Supabase Free limits each upload to 50 MB. Real tutorials need the Pro plan (or an external video host).
+
+## Pay first, then the account (Paystack)
+
+1. Visitor picks a course or package -> `/checkout` (name + email) -> Paystack.
+2. After payment Paystack redirects to `/welcome`. The `academy-pay` Supabase Edge Function (`supabase/functions/academy-pay`) verifies the payment with Paystack, creates the account, grants the purchases and signs the buyer in. They then set a password.
+3. A Paystack webhook (`.../functions/v1/academy-pay/webhook`) does the same in case the buyer closes the tab.
+4. One account per email (case, `+tags` and gmail dots are ignored). A visitor using an email that already has an account is told to sign in. Returning customers renew from `/checkout` while signed in.
+5. No payment, no account: a database trigger on `auth.users` rejects any account not created by the payment function.
+
+Edge Function secrets (Supabase -> Edge Functions -> Secrets): `PAYSTACK_SECRET_KEY`, `SITE_URL` (e.g. `https://aivid-aca.vercel.app`).
+Paystack dashboard -> Settings -> API Keys & Webhooks: set the webhook URL to `https://<project-ref>.supabase.co/functions/v1/academy-pay/webhook`.
+Optional: `NEXT_PUBLIC_SUPPORT_URL` (link used by "Contact support").

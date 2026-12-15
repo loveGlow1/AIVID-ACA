@@ -227,7 +227,7 @@ export default function Dashboard() {
                             {percent(c) === 100 ? "Review Course" : "Continue Course"} →
                           </button>
                         ) : (
-                          <Link className="dx-solid-btn" href="/#pricing">Buy again — {naira(c.price_ngn)}</Link>
+                          <Link className="dx-solid-btn" href={`/checkout?kind=course&id=${c.id}`}>Buy again — {naira(c.price_ngn)}</Link>
                         )}
                       </div>
                     </article>

@@ -6,7 +6,7 @@ export async function middleware(request) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const { pathname } = request.nextUrl;
   const isProtected = pathname.startsWith("/dashboard") || pathname.startsWith("/admin");
-  const isAuthPage = pathname === "/login" || pathname === "/signup";
+  const isAuthPage = pathname === "/login";
 
   // Auth not configured: keep protected pages locked rather than open.
   if (!url || !key) {
@@ -50,5 +50,5 @@ export async function middleware(request) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*", "/login", "/signup"]
+  matcher: ["/dashboard/:path*", "/admin/:path*", "/login"]
 };

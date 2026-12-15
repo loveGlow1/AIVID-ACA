@@ -15,3 +15,5 @@
 .adm-icon-btn { background: none; border: 1px solid #333; color: #ff8b87; border-radius: 9px; padding: 9px; display: grid; place-items: center; }
 .adm-open { border-color: var(--green) !important; }
 .adm .dx-file { flex-wrap: wrap; }
+.adm select { width: 100%; background: #0e0e0e; border: 1px solid #333; border-radius: 10px; color: #fff; font: inherit; font-size: 14px; padding: 11px 12px; }
+.adm-ticks { display: grid; gap: 8px; padding: 12px; border: 1px solid #333; border-radius: 10px; }
