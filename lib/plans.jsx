@@ -22,8 +22,8 @@ export async function loadCatalogue() {
 
 const plans = [
   {
-    name: "Discovery Plan", price: 5000, featured: false, icon: "compass", caption: "One-time payment · 7-day pass",
-    items: ["Core AI video fundamentals: how the tools work, prompts and your first videos", "7 days access"]
+    name: "Discovery Plan", price: 5000, featured: false, icon: "compass", caption: "One-time payment · 3-day pass",
+    items: ["Core AI video fundamentals: how the tools work, prompts and your first videos", "3 days access"]
   },
   {
     name: "Starter Plan", price: 15950, featured: false, icon: "bolt", caption: "One-time payment · 31-day pass",

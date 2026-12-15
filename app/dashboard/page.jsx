@@ -256,7 +256,7 @@ export default function Dashboard() {
         <p>
           {courses.length === 0
             ? "Courses haven't been published yet. Check back soon."
-            : "Choose a plan below and your courses appear here. Each plan gives access for a set time (7 days, 31 days or lifetime), shown on every course."}
+            : "Choose a plan below and your courses appear here. Each plan gives access for a set time (3 days, 31 days or lifetime), shown on every course."}
         </p>
         <Link href="/plans" className="dx-solid-btn">Compare all plans →</Link>
       </section>
@@ -465,7 +465,7 @@ export default function Dashboard() {
             <section>
               <span className="section-label">YOUR PURCHASES</span>
               <h1 className="dx-h1">My Courses</h1>
-              <p className="muted">Each plan gives you access for a set time (7 days, 31 days or lifetime). The time left is shown on every course.</p>
+              <p className="muted">Each plan gives you access for a set time (3 days, 31 days or lifetime). The time left is shown on every course.</p>
               {purchasedCourses.length === 0 && Empty}
               <div className="dx-course-grid">
                 {purchasedCourses.map((c) => {
