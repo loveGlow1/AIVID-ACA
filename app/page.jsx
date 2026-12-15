@@ -19,13 +19,13 @@ const categories = [
 const courses = [
   { title: "AI Movie Magic", desc: "Create blockbuster movies using AI.", price: "₦25,960", tag: "BEST SELLER", image: "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800" },
   { title: "AI Video Mastery", desc: "Master professional AI video creation.", price: "₦30,600", tag: "POPULAR", image: "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=800" },
-  { title: "Complete AI Video Bundle", desc: "All essential tutorials in one package.", price: "₦60,940", tag: "BEST VALUE", image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=800" }
+  { title: "Complete AI Video Bundle", desc: "All essential tutorials in one package.", price: "₦300,000", tag: "BEST VALUE", image: "https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=800" }
 ];
 
 const plans = [
   { name: "Starter Plan", price: "₦15,950", items: ["Video + PDF", "Lifetime access"], cta: "Buy Now", featured: false },
   { name: "Complete Course", price: "₦25,960", items: ["Full course + resources", "Lifetime access"], cta: "Get Started", featured: true },
-  { name: "Premium Bundle", price: "₦60,940", items: ["All courses + bonuses", "Lifetime access"], cta: "Buy Now", featured: false }
+  { name: "Premium Bundle", price: "₦300,000", items: ["All courses + bonuses", "Lifetime access"], cta: "Buy Now", featured: false }
 ];
 
 export default function Home() {
