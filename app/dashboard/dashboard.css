@@ -675,3 +675,8 @@ a.dx-solid-btn, a.dx-outline-btn { text-decoration: none; }
   .qb-body { padding: 18px; }
 }
 @media (max-width: 380px) { .dx-bill-stats { grid-template-columns: 1fr; } .dx-bill-stat { flex-direction: row; align-items: center; } }
+
+/* long references and messages wrap instead of pushing the page sideways */
+.dx-set-grid > *, .dx-set-card, .dx-sup-msgs, .dx-sup-msg, .dx-sup-pay, .dx-sup-pay label { min-width: 0; }
+.dx-sup-msg small, .dx-sup-msg p, .dx-sup-pay small, .dx-sup-pay strong, .dx-sup-addr strong, .dx-sup-row strong, .dx-dls-info h3, .dx-dls-info p { overflow-wrap: anywhere; word-break: break-word; }
+.dx-sup-msg-top { flex-wrap: wrap; }

@@ -151,7 +151,7 @@ a.adm-act { text-decoration: none; }
 
 /* ===== phone polish ===== */
 @media (max-width: 700px) {
-  .adm { padding: 20px 14px 90px; overflow-x: hidden; }
+  .adm { padding: 20px 14px 90px; }
   .adm-head { align-items: center; }
   .adm-head h1 { font-size: 22px; }
   .adm-tabs { gap: 2px; padding: 4px; }
@@ -164,3 +164,13 @@ a.adm-act { text-decoration: none; }
   .adm-queue li { flex-wrap: wrap; }
 }
 .adm-queue li.adm-slot-li { padding: 0; border: 0; background: none; }
+
+/* no sideways drift: long emails, references and messages wrap instead of pushing the page, and the tab bar stays pinned */
+.adm { overflow-x: clip; }
+.adm-rows > li, .adm-card, .adm-row-main, .adm-row-main > div, .adm-lesson-body, .adm-queue .q-main { min-width: 0; }
+.adm-rows h3, .adm-rows p, .adm-row-main > div, .adm-msg-body, .adm-files li span { overflow-wrap: anywhere; word-break: break-word; }
+.adm-row-main > div:first-child { flex: 1 1 200px; }
+.adm-queue input, .adm-queue small { min-width: 0; max-width: 100%; }
+.adm-queue li { min-width: 0; }
+.adm-queue .q-main small { overflow-wrap: anywhere; }
+@media (max-width: 560px) { .adm-row-main { gap: 8px; } .adm-row-main .adm-b { max-width: 100%; } }

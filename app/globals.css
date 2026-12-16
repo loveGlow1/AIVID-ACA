@@ -1258,3 +1258,10 @@ section[id], [id="top"] { scroll-margin-top: 92px; }
 .btn.soon-solid { opacity: .5; background: rgba(255,255,255,.1); color: #cbd3de; border: 1px solid rgba(203,213,225,.25); box-shadow: none; }
 .section-head a, .courses-head a, section > div > a[href^="#"] { display: inline-block; padding: 10px 4px; margin: -10px -4px; }
 .sec-link { display: inline-block; padding: 12px 6px; margin: -12px -6px; }
+
+/* FAQ: same fonts as the rest of the site (Hanken Grotesk headings, Inter text, Doto label) */
+.faq .section-label { font-family: var(--font-special), ui-monospace, monospace; }
+.faq h2 { font-family: var(--font-heading), var(--font-body), system-ui, sans-serif; letter-spacing: -0.02em; }
+.faq-item summary { font-family: var(--font-heading), var(--font-body), system-ui, sans-serif; letter-spacing: -0.01em; }
+.faq-item p { font-family: var(--font-body), system-ui, sans-serif; }
+.dx-sup-q summary { font-family: var(--font-heading), var(--font-body), system-ui, sans-serif; }

@@ -16,7 +16,7 @@ export default function Faq() {
   return (
     <section className="section faq" id="faq">
       <span className="section-label">FAQ</span>
-      <h2>Questions, answered</h2>
+      <h2>Questions, Answered</h2>
       <div className="faq-list">
         {QA.map(([q, a]) => (
           <details key={q} className="faq-item">
