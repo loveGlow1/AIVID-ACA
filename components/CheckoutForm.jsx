@@ -81,7 +81,7 @@ export default function CheckoutForm() {
         <div className="co-item">
           <div>
             <strong>{item.title}</strong>
-            <small>{item.access_days >= LIFETIME_DAYS ? "Lifetime access" : `${item.access_days}-day pass`}{kind === "package" ? " · plan" : ""}</small>
+            <small>{item.viewing_days ? `${item.viewing_days} viewing days · ${item.access_days}-day window` : item.access_days >= LIFETIME_DAYS ? "Lifetime access" : `${item.access_days}-day pass`}{kind === "package" ? " · plan" : ""}</small>
           </div>
           <span className="co-price">{naira(item.price_ngn)}</span>
         </div>
@@ -105,7 +105,9 @@ export default function CheckoutForm() {
               </>
             )}
             <p className="co-note">
-              {item.access_days >= LIFETIME_DAYS
+              {item.viewing_days
+                ? `One-time payment for ${item.viewing_days} viewing days. Use them on any days within ${item.access_days} days of payment. A day counts only when you press play. It does not renew automatically.`
+                : item.access_days >= LIFETIME_DAYS
                 ? "One-time payment for lifetime access."
                 : `One-time payment for ${item.access_days} days of access, starting when your payment is confirmed. It does not renew automatically.`}
             </p>

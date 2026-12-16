@@ -32,6 +32,7 @@ export default function Admin() {
   const [pkgDays, setPkgDays] = useState(31);
   const [pkgScope, setPkgScope] = useState("selected");
   const [pkgLifetime, setPkgLifetime] = useState(false);
+  const [pkgViewing, setPkgViewing] = useState("");
   const [pkgPick, setPkgPick] = useState([]);
   const [openId, setOpenId] = useState(null);
   const [msg, setMsg] = useState("");
@@ -227,7 +228,7 @@ export default function Admin() {
     const { data, error } = await supabase.from("academy_packages").insert({
       slug: `${slugify(pkgTitle)}-${Math.random().toString(36).slice(2, 6)}`,
       title: pkgTitle.trim(), description: pkgDesc.trim(), price_ngn: priceNum,
-      access_days: pkgLifetime ? LIFETIME_DAYS : Number(pkgDays) || 31, scope: pkgScope, published: false
+      access_days: pkgLifetime ? LIFETIME_DAYS : Number(pkgDays) || 31, scope: pkgScope, viewing_days: pkgViewing ? Number(pkgViewing) : null, published: false
     }).select().single();
     if (error) return setMsg(error.message);
     if (pkgScope === "selected") {
@@ -322,7 +323,7 @@ export default function Admin() {
             <div className="dx-file" key={pk.id}>
               <div>
                 <h3>{pk.title}</h3>
-                <p>{naira(pk.price_ngn)} · {pk.access_days >= LIFETIME_DAYS ? "lifetime" : `${pk.access_days} days`} · {pk.scope === "all" ? "all courses" : `${pkgCourses.filter((x) => x.package_id === pk.id).length} courses`} · {pk.published ? "Published" : "Draft"}</p>
+                <p>{naira(pk.price_ngn)} · {pk.access_days >= LIFETIME_DAYS ? "lifetime" : pk.viewing_days ? `${pk.viewing_days} viewing days in ${pk.access_days} days` : `${pk.access_days} days`} · {pk.scope === "all" ? "all courses" : `${pkgCourses.filter((x) => x.package_id === pk.id).length} courses`} · {pk.published ? "Published" : "Draft"}</p>
               </div>
               <button className="dx-outline-btn" onClick={() => togglePackage(pk)}>{pk.published ? "Unpublish" : "Publish"}</button>
               <button className="adm-icon-btn" onClick={() => removePackage(pk)} aria-label="Delete package"><Icon name="trash" size={18} /></button>
@@ -336,6 +337,7 @@ export default function Admin() {
           <div className="adm-row">
             <label>Price (₦)<input type="number" min="1" value={pkgPrice} onChange={(e) => setPkgPrice(e.target.value)} required /></label>
             <label>Access (days)<input type="number" min="1" value={pkgDays} onChange={(e) => setPkgDays(e.target.value)} disabled={pkgLifetime} /></label>
+            <label>Viewing days (optional)<input type="number" min="1" value={pkgViewing} onChange={(e) => setPkgViewing(e.target.value)} placeholder="blank = unlimited" disabled={pkgLifetime} /></label>
             <label>Includes
               <select value={pkgScope} onChange={(e) => setPkgScope(e.target.value)}>
                 <option value="selected">Courses I tick</option>

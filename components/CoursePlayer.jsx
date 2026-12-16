@@ -38,6 +38,7 @@ export default function CoursePlayer({
 }) {
   const videoRef = useRef(null);
   const lastSave = useRef(0);
+  const counted = useRef(false);
   const autoplay = useRef(false);
 
   const firstOpen = () => {
@@ -187,8 +188,12 @@ export default function CoursePlayer({
             {active
               ? (isLifetime(access.expiresAt)
                   ? "Lifetime access"
-                  : `Access until ${fmtDate(access.expiresAt)} · ${daysLeft(access.expiresAt)} day${daysLeft(access.expiresAt) === 1 ? "" : "s"} left`)
-              : `Access ended ${fmtDate(access.expiresAt)}`}
+                  : access.viewing
+                    ? `${access.viewing.used} of ${access.viewing.allowed} viewing days used · window ends ${fmtDate(access.expiresAt)}`
+                    : `Access until ${fmtDate(access.expiresAt)} · ${daysLeft(access.expiresAt)} day${daysLeft(access.expiresAt) === 1 ? "" : "s"} left`)
+              : access.reason === "used"
+                ? `All ${access.viewing?.allowed ?? ""} viewing days used`
+                : `Access ended ${fmtDate(access.expiresAt)}`}
           </div>
         </div>
         <button className="dx-outline-btn" onClick={() => setTab("Downloads")}>
@@ -211,6 +216,11 @@ export default function CoursePlayer({
                 onContextMenu={course.allow_download ? undefined : (e) => e.preventDefault()}
                 onTimeUpdate={onTimeUpdate}
                 onLoadedMetadata={onLoadedMetadata}
+                onPlay={() => {
+                  if (counted.current) return;
+                  counted.current = true;
+                  supabase.rpc("academy_register_view", { p_course: course.id }).then(() => {});
+                }}
                 onPause={() => save(false)}
                 onEnded={onEnded}
               />
@@ -223,8 +233,8 @@ export default function CoursePlayer({
             {!active && (
               <div className="dx-lock">
                 <Icon name="lock" size={34} />
-                <h3>Your access has ended</h3>
-                <p>Renew your access to keep watching this course.</p>
+                <h3>{access.reason === "used" ? "You've used all your viewing days" : "Your access has ended"}</h3>
+                <p>{access.reason === "used" ? "Renew to get more viewing days for this course." : "Renew your access to keep watching this course."}</p>
                 <Link href={`/checkout?kind=course&id=${course.id}`} className="dx-solid-btn">Renew access — {naira(course.price_ngn)}</Link>
               </div>
             )}
@@ -269,7 +279,7 @@ export default function CoursePlayer({
               <ul className="dx-checks">
                 <li><Icon name="check" size={14} /> {lessons.length} step-by-step video lesson{lessons.length === 1 ? "" : "s"}</li>
                 {pdfLessons.length > 0 && <li><Icon name="check" size={14} /> Downloadable PDF guide{pdfLessons.length > 1 ? "s" : ""}</li>}
-                <li><Icon name="check" size={14} /> {isLifetime(access.expiresAt) ? "Lifetime access" : "Time-limited access: renew any time to keep watching"}</li>
+                <li><Icon name="check" size={14} /> {isLifetime(access.expiresAt) ? "Lifetime access" : (access.viewing ? `${access.viewing.allowed} viewing days to use any time within your window. A day counts only when you press play.` : "Time-limited access: renew any time to keep watching")}</li>
               </ul>
             </>
           )}

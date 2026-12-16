@@ -12,7 +12,7 @@ async function load(slug) {
   if (!course) return null;
   const [lessons, packages, links] = await Promise.all([
     sb.rpc("academy_course_lessons", { p_course: course.id }),
-    sb.from("academy_packages").select("id,title,price_ngn,access_days,scope").eq("published", true).order("price_ngn"),
+    sb.from("academy_packages").select("id,title,price_ngn,access_days,viewing_days,scope").eq("published", true).order("price_ngn"),
     sb.from("academy_package_courses").select("package_id,course_id").eq("course_id", course.id)
   ]);
   const inIds = new Set((links.data || []).map((l) => l.package_id));
@@ -111,7 +111,7 @@ export default async function CoursePage({ params }) {
                 <div className="cp-plan" key={p.id}>
                   <div>
                     <strong>{p.title}</strong>
-                    <small>{p.access_days >= LIFETIME_DAYS ? "Lifetime access" : `${p.access_days} days access`}</small>
+                    <small>{p.viewing_days ? `${p.viewing_days} viewing days · within ${p.access_days} days` : p.access_days >= LIFETIME_DAYS ? "Lifetime access" : `${p.access_days} days access`}</small>
                   </div>
                   <span className="cp-price">{naira(p.price_ngn)}</span>
                   <Link href={`/checkout?kind=package&id=${p.id}`} className="btn btn-primary">Enrol Now</Link>

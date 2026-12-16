@@ -49,6 +49,7 @@ export default function Dashboard() {
   const [orders, setOrders] = useState([]);
   const [packageNames, setPackageNames] = useState({});
   const [packages, setPackages] = useState([]);
+  const [viewDays, setViewDays] = useState([]);
   const [packageLinks, setPackageLinks] = useState([]);
   const [profileOpen, setProfileOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -62,14 +63,15 @@ export default function Dashboard() {
     const { data: { user: u } } = await supabase.auth.getUser();
     if (!u) return router.replace("/login");
     setUser(u);
-    const [c, l, p, pr, o, pk, pkc] = await Promise.all([
+    const [c, l, p, pr, o, pk, pkc, vd] = await Promise.all([
       supabase.from("academy_courses").select("*").eq("published", true).order("created_at"),
       supabase.from("academy_lessons").select("*").order("position"),
       supabase.from("academy_purchases").select("*").order("purchased_at", { ascending: false }),
       supabase.from("academy_progress").select("*"),
       supabase.from("academy_orders").select("id,reference,kind,package_id,course_id,amount_ngn,status,paid_at").order("created_at", { ascending: false }),
-      supabase.from("academy_packages").select("id,title,price_ngn,access_days,scope").eq("published", true),
-      supabase.from("academy_package_courses").select("package_id,course_id")
+      supabase.from("academy_packages").select("id,title,price_ngn,access_days,viewing_days,scope").eq("published", true),
+      supabase.from("academy_package_courses").select("package_id,course_id"),
+      supabase.from("academy_view_days").select("*")
     ]);
     const err = c.error || l.error || p.error || pr.error;
     if (err) setLoadError(err.message);
@@ -80,6 +82,7 @@ export default function Dashboard() {
     setOrders(o.data || []);
     setPackageNames(Object.fromEntries((pk.data || []).map((x) => [x.id, x.title])));
     setPackages(pk.data || []);
+    setViewDays(vd.data || []);
     setPackageLinks(pkc.data || []);
     setLoading(false);
   }, [supabase, router]);
@@ -87,7 +90,7 @@ export default function Dashboard() {
   useEffect(() => { load(); }, [load]);
 
   // stay live: purchases, courses, lessons, progress, orders and plans refresh on their own
-  useLive(supabase, ["academy_purchases", "academy_courses", "academy_lessons", "academy_progress", "academy_orders", "academy_packages"], load);
+  useLive(supabase, ["academy_purchases", "academy_courses", "academy_lessons", "academy_progress", "academy_orders", "academy_packages", "academy_view_days"], load);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30000); // re-check expiry every 30 s
     return () => clearInterval(id);
@@ -101,17 +104,26 @@ export default function Dashboard() {
     return m;
   }, [lessons]);
 
-  // latest expiry per course; "active" is judged by the clock
+  // Access per course. A pass works while its window is open and, for viewing-day passes, while a viewing day is left
+  // (or today is already counted). Whichever of the student's passes is usable wins.
+  const lagosToday = new Date(now).toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
   const accessByCourse = useMemo(() => {
     const m = {};
+    const countedToday = new Set(viewDays.filter((v) => v.day === lagosToday).map((v) => v.course_id));
     purchases.forEach((p) => {
-      if (!m[p.course_id] || new Date(p.expires_at) > new Date(m[p.course_id].expiresAt)) {
-        m[p.course_id] = { expiresAt: p.expires_at };
-      }
+      const windowOpen = new Date(p.expires_at).getTime() > now;
+      const allowed = p.viewing_days_allowed;
+      const used = viewDays.filter((v) => v.purchase_id === p.id).length;
+      const today = countedToday.has(p.course_id);
+      const usable = windowOpen && (allowed == null || today || used < allowed);
+      const cand = { expiresAt: p.expires_at, windowOpen, usable, viewing: allowed == null ? null : { allowed, used, today } };
+      const cur = m[p.course_id];
+      const better = !cur || (cand.usable && !cur.usable) || (cand.usable === cur.usable && new Date(cand.expiresAt) > new Date(cur.expiresAt));
+      if (better) m[p.course_id] = cand;
     });
-    Object.values(m).forEach((a) => (a.active = new Date(a.expiresAt).getTime() > now));
+    Object.values(m).forEach((a) => { a.active = a.usable; a.reason = a.usable ? null : a.windowOpen ? "used" : "ended"; });
     return m;
-  }, [purchases, now]);
+  }, [purchases, viewDays, now, lagosToday]);
 
   const purchasedCourses = courses.filter((c) => accessByCourse[c.id]);
   const selected =
@@ -256,7 +268,7 @@ export default function Dashboard() {
         <p>
           {courses.length === 0
             ? "Courses haven't been published yet. Check back soon."
-            : "Choose a plan below and your courses appear here. Each plan gives access for a set time (3 days, 31 days or lifetime), shown on every course."}
+            : "Choose a plan below and your courses appear here. Each plan gives access for a set time (a few viewing days, 31 days or lifetime), shown on every course."}
         </p>
         <Link href="/plans" className="dx-solid-btn">Compare all plans →</Link>
       </section>
@@ -289,7 +301,7 @@ export default function Dashboard() {
                     <div className="dx-store-buy">
                       <div>
                         <strong>{naira(o.price_ngn)}</strong>
-                        <small>{o.title} · {o.access_days >= LIFETIME_DAYS ? "lifetime" : `${o.access_days}-day pass`}</small>
+                        <small>{o.title} · {o.viewing_days ? `${o.viewing_days} viewing days` : o.access_days >= LIFETIME_DAYS ? "lifetime" : `${o.access_days}-day pass`}</small>
                       </div>
                       <Link href={`/checkout?kind=package&id=${o.id}`} className="dx-solid-btn">Enrol Now</Link>
                     </div>
@@ -433,7 +445,7 @@ export default function Dashboard() {
                 {courses.map((c) => {
                   const a = accessByCourse[c.id];
                   const img = thumbUrl(supabase, c.thumbnail_path) || FALLBACK_THUMBS[c.slug];
-                  const status = !a ? "NOT ENROLLED" : a.active ? (isLifetime(a.expiresAt) ? "YOURS · LIFETIME ACCESS" : `YOURS · ${daysLeft(a.expiresAt)} DAYS LEFT`) : "ACCESS ENDED";
+                  const status = !a ? "NOT ENROLLED" : a.active ? (isLifetime(a.expiresAt) ? "YOURS · LIFETIME ACCESS" : (a.viewing ? `YOURS · ${a.viewing.allowed - a.viewing.used} VIEWING DAY${a.viewing.allowed - a.viewing.used === 1 ? "" : "S"} LEFT` : `YOURS · ${daysLeft(a.expiresAt)} DAYS LEFT`)) : (a.reason === "used" ? "VIEWING DAYS USED" : "ACCESS ENDED");
                   return (
                     <article className="dx-course" key={c.id}>
                       <div className="dx-course-imgwrap">
@@ -465,7 +477,7 @@ export default function Dashboard() {
             <section>
               <span className="section-label">YOUR PURCHASES</span>
               <h1 className="dx-h1">My Courses</h1>
-              <p className="muted">Each plan gives you access for a set time (3 days, 31 days or lifetime). The time left is shown on every course.</p>
+              <p className="muted">Each plan gives you access for a set time (a few viewing days, 31 days or lifetime). The time left is shown on every course.</p>
               {purchasedCourses.length === 0 && Empty}
               <div className="dx-course-grid">
                 {purchasedCourses.map((c) => {
