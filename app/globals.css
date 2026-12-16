@@ -1211,11 +1211,13 @@ button:focus:not(:focus-visible) { outline: none; }
 .legal code{background:rgba(255,255,255,.08);padding:2px 6px;border-radius:6px;font-size:13px}
 .legal-links{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:48px;padding-top:22px;border-top:1px solid var(--border);font-size:14px}
 
-/* logo */
-.brand { gap: 11px; }
-.brand-mark { flex: none; display: block; filter: drop-shadow(0 0 12px rgba(88,225,127,.25)); }
-.brand-word { display: grid; gap: 2px; line-height: 1; }
-.brand-word strong { font-size: 15px; font-weight: 800; letter-spacing: .02em; color: #fff; white-space: nowrap; }
-.brand-word strong em { font-style: normal; color: #58E17F; }
-.brand-word small { font-size: 10.5px; font-weight: 500; letter-spacing: .26em; color: #b4bcc8; }
-@media (max-width: 560px) { .brand-word strong { font-size: 13px; } .brand-word small { font-size: 9px; letter-spacing: .2em; } }
+/* logo (supplied artwork on black; screen blending lets the black melt into the page) */
+.brand { gap: 0; }
+.brand-logo, .brand-mark { display: block; flex: none; mix-blend-mode: screen; max-width: 100%; height: auto; }
+.brand-logo { height: 46px; width: auto; }
+.brand-mark { height: 38px; width: auto; }
+.dx-sbrand .brand-logo { height: 42px; }
+.footer-cols .brand-logo { height: 56px; }
+.auth-brand .brand-logo { height: 56px; }
+@media (max-width: 560px) { .brand-logo { height: 38px; } .footer-cols .brand-logo, .auth-brand .brand-logo { height: 46px; } }
+.brand-logo, .brand-mark { -webkit-mask-image: radial-gradient(ellipse 78% 86% at 50% 50%, #000 66%, transparent 100%); mask-image: radial-gradient(ellipse 78% 86% at 50% 50%, #000 66%, transparent 100%); }

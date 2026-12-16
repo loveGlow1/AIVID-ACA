@@ -9,6 +9,7 @@ const special = Doto({ subsets: ["latin"], variable: "--font-special", display: 
 
 export const metadata = {
   title: "Learn Stark AI Video Academy — Master AI Video Creation Today",
+  openGraph: { images: [{ url: "/logo-full.webp", width: 1672, height: 941 }] },
   description:
     "Learn to create stunning AI videos, cinematic stories and commercials with premium video tutorials, PDF guides and downloads.",
 };
