@@ -409,3 +409,11 @@ a.dx-solid-btn, a.dx-outline-btn { text-decoration: none; }
 .dx-novideo svg{color:#58E17F}
 .dx-novideo::before,.cv-novideo::before{content:"";width:8px;height:8px;border-radius:50%;background:#58E17F;box-shadow:0 0 10px #58E17F}
 .dx-novideo svg{display:none}
+
+/* Upgrade Now: a little emerald-black fading in at the right end, left side unchanged */
+.dx-premium .dx-solid-btn {
+  background: linear-gradient(90deg, rgba(0,0,0,0) 62%, rgba(4,38,20,.62) 100%), linear-gradient(180deg, #e6efe9 0%, #b9c9c0 48%, #8fa89a 100%);
+}
+.dx-premium .dx-solid-btn:hover {
+  background: linear-gradient(90deg, rgba(0,0,0,0) 62%, rgba(4,38,20,.55) 100%), linear-gradient(180deg, #f1f8f3 0%, #c6dacd 48%, #7fe3a1 100%);
+}
