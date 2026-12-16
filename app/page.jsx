@@ -17,8 +17,8 @@ export const revalidate = 60; // refresh published courses/packages every minute
 // Prices and buy links come from the published packages in the database (matched by title),
 // so the price a visitor sees is always the price Paystack charges.
 const features = [
-  ["▶", "Video Tutorials", "100+ lessons"],
-  ["▤", "PDF Guides", "Step-by-step"],
+  ["▶", "Video Tutorials", "Step by step"],
+  ["▤", "PDF Guides", "Downloadable"],
   ["⏱", "31-Day Access", "Lifetime on Premium"],
   ["✓", "Instant Account", "After payment"]
 ];
@@ -109,7 +109,7 @@ export default async function Home() {
               <span className="section-label">EXPLORE</span>
               <h2>Explore AI Tutorial Categories</h2>
             </div>
-            <a href="#courses">View all categories →</a>
+            <a href="#courses" className="sec-link">View all categories →</a>
           </div>
 
           <div className="photo-grid">
@@ -132,7 +132,7 @@ export default async function Home() {
               <span className="section-label">CURRICULUM PREVIEW</span>
               <h2>Featured Courses</h2>
             </div>
-            <a href="#pricing">See plans &amp; pricing →</a>
+            <a href="#pricing" className="sec-link">See plans &amp; pricing →</a>
           </div>
 
           <div className="course-grid">

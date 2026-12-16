@@ -148,3 +148,19 @@ a.adm-act { text-decoration: none; }
 .adm-queue .q-invalid { border-color: rgba(255,120,120,.45); }
 .adm-queue .q-invalid .q-state { color: #ff9a9a; }
 .adm-qtotal { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+
+/* ===== phone polish ===== */
+@media (max-width: 700px) {
+  .adm { padding: 20px 14px 90px; overflow-x: hidden; }
+  .adm-head { align-items: center; }
+  .adm-head h1 { font-size: 22px; }
+  .adm-tabs { gap: 2px; padding: 4px; }
+  .adm-tabs button { flex-direction: column; gap: 3px; padding: 8px 2px; font-size: 11px; line-height: 1.1; min-width: 0; }
+  .adm-tabs button svg { width: 17px; height: 17px; }
+  .adm-slot { padding: 8px 10px; font-size: 13px; }
+  .adm-act { min-height: 40px; }
+  .adm-lesson { padding: 12px; }
+  .adm-lesson-numwrap { flex-direction: row; align-items: center; gap: 8px; }
+  .adm-queue li { flex-wrap: wrap; }
+}
+.adm-queue li.adm-slot-li { padding: 0; border: 0; background: none; }

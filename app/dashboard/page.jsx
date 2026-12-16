@@ -642,7 +642,7 @@ export default function Dashboard() {
                         <p className="dx-clamp">{c.description}</p>
                         {a?.active && (
                           <>
-                            <div className="dx-progress-info"><span>{percent(c)}% completed</span><span>{(lessonsByCourse[c.id] || []).length} lessons</span></div>
+                            <div className="dx-progress-info"><span>{percent(c)}% completed</span><span>{(lessonsByCourse[c.id] || []).length} lesson{(lessonsByCourse[c.id] || []).length === 1 ? "" : "s"}</span></div>
                             <div className="dx-progress"><div style={{ width: `${percent(c)}%` }} /></div>
                           </>
                         )}
@@ -682,7 +682,7 @@ export default function Dashboard() {
                         <h3>{c.title}</h3>
                         <div className="dx-progress-info">
                           <span>{percent(c)}% completed</span>
-                          <span>{(lessonsByCourse[c.id] || []).length} lessons</span>
+                          <span>{(lessonsByCourse[c.id] || []).length} lesson{(lessonsByCourse[c.id] || []).length === 1 ? "" : "s"}</span>
                         </div>
                         <div className="dx-progress"><div style={{ width: `${percent(c)}%` }} /></div>
                         {a.active ? (

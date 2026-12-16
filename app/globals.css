@@ -1240,3 +1240,21 @@ button:focus:not(:focus-visible) { outline: none; }
 .nl-msg.error { color: #ff8a8a; }
 .legal-co{margin:40px 0 0;color:var(--muted);font-size:14px}
 .legal-co + .legal-links{margin-top:14px;padding-top:14px}
+
+/* ===== phone polish ===== */
+.auth-page { overflow-x: clip; }
+.hero-feature small, .photo-card p, .course-info small, .dashboard-course-content > small { font-size: 11px; }
+@media (max-width: 700px) {
+  /* bigger tap areas for plain text links, without moving anything */
+  .footer-cols a, .legal-links a, .auth-switch a, .auth-help a, .co-help a, .cp-back, .auth-link, .auth-fine a, .auth-row a, .qb-more, .legal a.back {
+    display: inline-block; padding: 10px 6px; margin: -10px -6px;
+  }
+  .footer-cols a { display: block; padding: 9px 0; margin: 0; }
+  .legal-links { gap: 2px 18px; }
+}
+
+/* anchors land below the sticky header; unavailable plans clearly look unavailable */
+section[id], [id="top"] { scroll-margin-top: 92px; }
+.btn.soon-solid { opacity: .5; background: rgba(255,255,255,.1); color: #cbd3de; border: 1px solid rgba(203,213,225,.25); box-shadow: none; }
+.section-head a, .courses-head a, section > div > a[href^="#"] { display: inline-block; padding: 10px 4px; margin: -10px -4px; }
+.sec-link { display: inline-block; padding: 12px 6px; margin: -12px -6px; }

@@ -640,3 +640,38 @@ a.dx-solid-btn, a.dx-outline-btn { text-decoration: none; }
 .dx-sup-msg small { color: var(--muted); font-size: 12px; }
 
 .dx-sup-single { max-width: 720px; }
+
+/* ===== phone polish ===== */
+.dx-course-body small { font-size: 11px; }
+@media (max-width: 700px) {
+  /* course player tabs: all four fit, no sideways scrolling */
+  .dx-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; overflow: visible; }
+  .dx-tabs button { flex-direction: column; gap: 4px; padding: 10px 2px; font-size: 12px; text-align: center; line-height: 1.2; justify-content: center; }
+  .dx-tabs button svg { width: 18px; height: 18px; }
+  .dx-back, .dx-lesson, .dx-tabs button, .dx-sidebar a, .dx-sidebar button { min-height: 44px; }
+
+  /* downloads page */
+  .dx-dls-bar { padding: 10px; gap: 10px; }
+  .dx-dls-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; width: 100%; }
+  .dx-dls-tabs button { padding: 10px 4px; font-size: 13px; gap: 5px; justify-content: center; }
+  .dx-dls-tabs button svg { width: 15px; height: 15px; }
+  .dx-dls-sort { width: 100%; justify-content: space-between; }
+  .dx-dls-thumb { max-height: 150px; }
+  .dx-dls-foot { flex-direction: column; align-items: stretch; text-align: left; gap: 10px; }
+  .dx-dls-foot .dx-dls-check { align-self: flex-start; }
+  .dx-dls-foot .dx-dl-btn { width: 100%; }
+  .dx-dls-actions { flex-wrap: nowrap; }
+  .dx-dls-actions .dx-dl-btn { flex: 1; padding: 11px 8px; font-size: 14px; }
+
+  /* purchases tiles two across */
+  .dx-bill-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .dx-bill-stat { padding: 12px 10px; gap: 8px; flex-direction: column; align-items: flex-start; }
+  .dx-bill-sicon { width: 30px; height: 30px; } .dx-bill-sicon svg { width: 24px; height: 24px; }
+  .dx-bill-stat b { font-size: 16px; } .dx-bill-stat small { font-size: 12px; }
+
+  /* quick look */
+  .qb-plan { flex-direction: column-reverse; gap: 6px; }
+  .qb-plan b { font-size: 24px; }
+  .qb-body { padding: 18px; }
+}
+@media (max-width: 380px) { .dx-bill-stats { grid-template-columns: 1fr; } .dx-bill-stat { flex-direction: row; align-items: center; } }
