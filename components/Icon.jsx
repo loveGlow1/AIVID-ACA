@@ -1,6 +1,9 @@
 const ICONS = {
   home: "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z",
   play: "M8 5v14l11-7z",
+  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  dots: "M12 5h.01M12 12h.01M12 19h.01",
+  grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   crown: "M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5zM6 21h12",
   calendar: "M5 5h14v15H5zM5 10h14M9 3v4M15 3v4M9 14.5l2 2 4-4",
   download: "M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3",

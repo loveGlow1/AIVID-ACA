@@ -9,6 +9,7 @@ import CoursePlayer from "@/components/CoursePlayer";
 import MotionThumb from "@/components/MotionThumb";
 import { useLive } from "@/lib/live";
 import QuickBuy from "@/components/QuickBuy";
+import { listOffline, removeOffline } from "@/lib/offline";
 import SupportCard from "@/components/SupportCard";
 import { naira, fmtDate, daysLeft, isLifetime, thumbUrl, safeName, downloadPrivate, FALLBACK_THUMBS, titleCase, fmtTotal, LIFETIME_DAYS, squareAvatar } from "@/lib/academy";
 import "./dashboard.css";
@@ -58,6 +59,10 @@ export default function Dashboard() {
   const [packageLinks, setPackageLinks] = useState([]);
   const [profileOpen, setProfileOpen] = useState(false);
   const [myDownloads, setMyDownloads] = useState([]);
+  const [dlFilter, setDlFilter] = useState("all"); // all | video | pdf
+  const [dlSort, setDlSort] = useState("newest"); // newest | oldest | name
+  const [dlMenu, setDlMenu] = useState(null);
+  const [offlineList, setOfflineList] = useState([]);
   const [quick, setQuick] = useState(null); // course whose quick-look is open
   const [now, setNow] = useState(() => Date.now());
   const [query, setQuery] = useState("");
@@ -345,6 +350,23 @@ export default function Dashboard() {
   // a course with no uploaded video yet says so; the note disappears the moment a video is uploaded
   const hasVideo = (c) => (lessonsByCourse[c.id] || []).some((l) => l.video_path);
 
+  const refreshOfflineList = useCallback(async () => {
+    if (!user) return;
+    setOfflineList((await listOffline()).filter((r) => r.userId === user.id));
+  }, [user]);
+  useEffect(() => { refreshOfflineList(); }, [refreshOfflineList, activeTab]);
+  async function previewFile(bucket, path) {
+    const w = window.open("", "_blank"); // opened first so the browser doesn't block it
+    const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 300);
+    if (error || !data) { w?.close(); return setDlMsg("This file can't be opened right now."); }
+    if (w) { w.opener = null; w.location.href = data.signedUrl; } else window.location.href = data.signedUrl;
+  }
+  async function clearOffline() {
+    if (!offlineList.length) return;
+    if (!confirm(`Remove ${offlineList.length} lesson${offlineList.length === 1 ? "" : "s"} saved for offline from this device? You can save them again any time while your access is active. Files you downloaded stay where you saved them.`)) return;
+    for (const r of offlineList) await removeOffline(r.lessonId);
+    refreshOfflineList();
+  }
   const onDownloaded = (kind, id) => setMyDownloads((d) => [...d, { item_kind: kind, item_id: id, created_at: new Date().toISOString() }]);
   const dlOf = (kind, id) => {
     const rows = myDownloads.filter((d) => d.item_kind === kind && d.item_id === id);
@@ -667,36 +689,114 @@ export default function Dashboard() {
             </section>
           )}
 
-          {!loading && activeTab === "Downloads" && (
-            <section>
-              <span className="section-label">YOUR FILES</span>
-              <h1 className="dx-h1">My Downloads</h1>
-              <p className="muted">Prompt sheets, guides and files from the courses you can currently open.</p>
-              {dlMsg && <p className="dx-err">{dlMsg}</p>}
-              <div className="dx-file-list">
-                {purchasedCourses.filter((c) => accessByCourse[c.id].active).flatMap((c) => [
-                  ...courseFiles.filter((f) => f.course_id === c.id).map((f) => ({ key: f.id, name: f.title + (f.file_path.match(/\.[a-z0-9]+$/i)?.[0] || ""), type: "File", icon: "doc", bucket: "academy-files", path: f.file_path, course: c.title, dk: "file", did: f.id })),
-                  ...(lessonsByCourse[c.id] || []).filter((l) => l.pdf_path || (c.allow_download && l.video_path)).flatMap((l) => {
-                    const rows = [];
-                    if (l.pdf_path) rows.push({ key: l.id + "p", name: `${l.title}.pdf`, type: "PDF Document", icon: "doc", bucket: "academy-files", path: l.pdf_path, course: c.title, dk: "pdf", did: l.id });
-                    if (c.allow_download && l.video_path) rows.push({ key: l.id + "v", name: `${l.title}.mp4`, type: "MP4 Video", icon: "play", bucket: "academy-videos", path: l.video_path, course: c.title, dk: "video", did: l.id });
-                    return rows;
-                  })
-                ]).map((f) => (
-                  <div className="dx-file" key={f.key}>
-                    <span className="dx-file-icon"><Icon name={f.icon} size={22} /></span>
-                    <div><h3>{f.name}</h3><p>{f.type} · {f.course}{dlOf(f.dk, f.did) && <span className="dx-dl-done">✓ Downloaded {fmtDate(dlOf(f.dk, f.did).last)}{dlOf(f.dk, f.did).count > 1 ? ` · ${dlOf(f.dk, f.did).count}×` : ""}</span>}</p></div>
-                    <button className="dx-outline-btn" onClick={() => download(f.bucket, f.path, safeName(f.name), f.dk, f.did)}>
-                      <Icon name="download" size={16} /> {dlOf(f.dk, f.did) ? "Download again" : "Download"}
-                    </button>
+          {!loading && activeTab === "Downloads" && (() => {
+            const ext = (path) => path?.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase() || "";
+            const when = (d) => (d ? `${new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} • ${new Date(d).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : "");
+            const fmtSize = (b) => (b >= 1073741824 ? `${(b / 1073741824).toFixed(1)} GB` : b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+            const active = purchasedCourses.filter((c) => accessByCourse[c.id]?.active);
+            const imgOf = (c) => thumbUrl(supabase, c.thumbnail_path) || FALLBACK_THUMBS[c.slug];
+            const rows = [];
+            active.forEach((c) => {
+              const img = imgOf(c);
+              courseFiles.filter((f) => f.course_id === c.id).forEach((f) => {
+                const e = ext(f.file_path);
+                const last = dlOf("file", f.id)?.last;
+                rows.push({ key: "f" + f.id, cat: e === "pdf" ? "pdf" : "other", badge: (e || "file").toUpperCase(), title: f.title, name: f.title + (e ? "." + e : ""), course: c.title, courseId: c.id, img, meta: f.size_bytes ? fmtSize(f.size_bytes) : "File", dk: "file", did: f.id, bucket: "academy-files", path: f.file_path, previewable: e === "pdf" || /^(png|jpe?g|webp|gif)$/.test(e), last, sortAt: last || f.created_at });
+              });
+              (lessonsByCourse[c.id] || []).forEach((l) => {
+                if (l.pdf_path) { const last = dlOf("pdf", l.id)?.last; rows.push({ key: "p" + l.id, cat: "pdf", badge: "PDF", title: `${l.title} (PDF guide)`, name: `${l.title}.pdf`, course: c.title, courseId: c.id, img, meta: "PDF guide", dk: "pdf", did: l.id, bucket: "academy-files", path: l.pdf_path, previewable: true, last, sortAt: last || l.created_at }); }
+                if (c.allow_download && l.video_path) { const last = dlOf("video", l.id)?.last; rows.push({ key: "v" + l.id, cat: "video", badge: "MP4", title: l.title, name: `${l.title}.mp4`, course: c.title, courseId: c.id, img, meta: `Video · ${fmtTotal(l.duration_seconds || 0) || "0m"}`, dk: "video", did: l.id, bucket: "academy-videos", path: l.video_path, previewable: true, last, sortAt: last || l.created_at }); }
+              });
+            });
+            // lessons saved on this device so they play with no internet
+            offlineList.forEach((r) => {
+              const c = courses.find((x) => x.id === r.courseId);
+              rows.push({ key: "o" + r.lessonId, cat: "video", offline: true, lessonId: r.lessonId, badge: "OFFLINE", title: r.title, course: c?.title || "Course", courseId: r.courseId, img: c ? imgOf(c) : null, meta: `Saved for offline · ${fmtSize(r.size)}`, last: null, sortAt: new Date(r.savedAt).toISOString(), savedAt: new Date(r.savedAt).toISOString() });
+            });
+            const counts = { all: rows.length, video: rows.filter((r) => r.cat === "video").length, pdf: rows.filter((r) => r.cat === "pdf").length };
+            const shown = rows.filter((r) => dlFilter === "all" || r.cat === dlFilter).sort((a, b) =>
+              dlSort === "name" ? a.title.localeCompare(b.title, undefined, { numeric: true })
+              : dlSort === "oldest" ? new Date(a.sortAt || 0) - new Date(b.sortAt || 0)
+              : new Date(b.sortAt || 0) - new Date(a.sortAt || 0));
+            const TABS3 = [["all", "grid", "All Files"], ["video", "play", "Videos"], ["pdf", "doc", "PDFs"]];
+            return (
+              <section className="dx-dls">
+                <header className="dx-dls-head">
+                  <img className="dx-dls-art" src="/dl-folder.png" alt="" width="116" height="108" />
+                  <span className="dx-bill-sep" aria-hidden="true" />
+                  <div>
+                    <span className="dx-bill-eyebrow">Your Files</span>
+                    <h1 className="dx-h1">My Downloads</h1>
+                    <p className="muted">Access your downloaded courses, guides and files anytime, offline.</p>
                   </div>
-                ))}
-              </div>
-              {purchasedCourses.every((c) => !accessByCourse[c.id].active) && (
-                <p className="muted">No active courses. Downloads appear while your 31-day access is active.</p>
-              )}
-            </section>
-          )}
+                </header>
+
+                {dlMsg && <p className="dx-err">{dlMsg}</p>}
+
+                <div className="dx-dls-bar">
+                  <div className="dx-dls-tabs" role="tablist">
+                    {TABS3.map(([k, icon, label]) => (
+                      <button key={k} type="button" role="tab" aria-selected={dlFilter === k} className={dlFilter === k ? "active" : ""} onClick={() => setDlFilter(k)}>
+                        <Icon name={icon} size={17} /> {label} ({counts[k]})
+                      </button>
+                    ))}
+                  </div>
+                  <label className="dx-dls-sort">Sort by:
+                    <select value={dlSort} onChange={(e) => setDlSort(e.target.value)} aria-label="Sort downloads">
+                      <option value="newest">Newest</option><option value="oldest">Oldest</option><option value="name">Name A–Z</option>
+                    </select>
+                  </label>
+                </div>
+
+                {shown.length === 0 ? (
+                  <div className="dx-dls-empty">
+                    <Icon name="download" size={28} />
+                    <h3>{rows.length === 0 ? "Nothing to download yet" : "No files in this view"}</h3>
+                    <p>{active.length === 0 ? "Files appear here while you have an active course." : rows.length === 0 ? "Your courses don't have extra files yet. Lessons you save for offline will show up here too." : "Try another filter above."}</p>
+                  </div>
+                ) : (
+                  <div className="dx-dls-list">
+                    {shown.map((r) => (
+                      <article className="dx-dls-row" key={r.key}>
+                        <div className="dx-dls-thumb">
+                          {r.img ? <img src={r.img} alt="" loading="lazy" /> : <div className="dx-course-ph"><Icon name="doc" size={26} /></div>}
+                          <span className="dx-dls-badge">{r.badge}</span>
+                        </div>
+                        <div className="dx-dls-info">
+                          <h3>{r.title}</h3>
+                          <p><Icon name={r.cat === "video" ? "play" : "doc"} size={14} /> {r.meta} · {r.course}</p>
+                          <p><Icon name="clock" size={14} /> {r.last ? `Downloaded ${when(r.last)}${dlOf(r.dk, r.did)?.count > 1 ? ` · ${dlOf(r.dk, r.did).count}×` : ""}` : r.savedAt ? `Saved ${when(r.savedAt)}` : "Not downloaded yet"}</p>
+                        </div>
+                        <div className="dx-dls-actions">
+                          {r.offline
+                            ? <button type="button" className="dx-dl-btn" onClick={() => openCourse(r.courseId)}><Icon name="play" size={16} fill /> Play</button>
+                            : <button type="button" className="dx-dl-btn" onClick={() => download(r.bucket, r.path, safeName(r.name), r.dk, r.did)}><Icon name="download" size={17} /> {r.last ? "Download again" : "Download"}</button>}
+                          {!r.offline && (r.previewable
+                            ? <button type="button" className="dx-dl-btn ghost" onClick={() => previewFile(r.bucket, r.path)}><Icon name="eye" size={17} /> Preview</button>
+                            : <button type="button" className="dx-dl-btn ghost" onClick={() => openCourse(r.courseId)}><Icon name="eye" size={17} /> Open course</button>)}
+                          <div className="dx-dls-more">
+                            <button type="button" className="dx-dls-dots" aria-label="More options" aria-haspopup="menu" aria-expanded={dlMenu === r.key} onClick={() => setDlMenu(dlMenu === r.key ? null : r.key)}><Icon name="dots" size={20} /></button>
+                            {dlMenu === r.key && (
+                              <div className="dx-pop dx-dls-menu" role="menu" onMouseLeave={() => setDlMenu(null)}>
+                                <button role="menuitem" onClick={() => { setDlMenu(null); openCourse(r.courseId); }}>Open course</button>
+                                {r.offline && <button role="menuitem" className="danger" onClick={async () => { setDlMenu(null); await removeOffline(r.lessonId); refreshOfflineList(); }}>Remove from this device</button>}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+
+                <div className="dx-dls-foot">
+                  <span className="dx-dls-check"><Icon name="check" size={18} /></span>
+                  <p>Keep your downloads safe. Access them anytime, even without an internet connection.{offlineList.length > 0 && <small> {offlineList.length} lesson{offlineList.length === 1 ? "" : "s"} saved on this device.</small>}</p>
+                  <button type="button" className="dx-dl-btn ghost" onClick={clearOffline} disabled={offlineList.length === 0} title="Removes lessons saved for offline from this device"><Icon name="trash" size={16} /> Clear All</button>
+                </div>
+              </section>
+            );
+          })()}
 
           {!loading && activeTab === "Purchases" && (() => {
             const paid = orders.filter((o) => o.status === "paid");
