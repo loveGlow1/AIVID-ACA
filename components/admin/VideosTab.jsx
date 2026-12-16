@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "@/components/Icon";
-import { fmtDuration, fmtTotal, safeName, uploadWithProgress, readVideoDuration, readVideoInfo, MAX_VIDEO_MINUTES, MAX_VIDEO_SECONDS } from "@/lib/academy";
+import { fmtDuration, fmtTotal, safeName, uploadWithProgress, readVideoDuration, readVideoInfo, webPlaybackWarning, MAX_VIDEO_MINUTES, MAX_VIDEO_SECONDS } from "@/lib/academy";
 
 const MB = 1048576;
 const MAX_QUEUE = 5; // videos that can wait in the upload queue at once
@@ -151,7 +151,7 @@ export default function VideosTab({ ctx }) {
     added.forEach(async (it) => {
       const info = await readVideoInfo(it.file);
       if (info.duration > MAX_VIDEO_SECONDS) patchQ(it.key, { info, status: "invalid", error: `This video is ${Math.round(info.duration / 60)} minutes long. Videos can be up to ${MAX_VIDEO_MINUTES} minutes. Split it into two lessons` });
-      else patchQ(it.key, { info });
+      else patchQ(it.key, { info, warn: await webPlaybackWarning(it.file, info.duration) });
     });
   }
   const moveQ = (key, dir) => setQueue((q) => {
@@ -261,6 +261,8 @@ export default function VideosTab({ ctx }) {
       try {
         const duration = await readVideoDuration(file);
         if (duration > MAX_VIDEO_SECONDS) throw new Error(`This video is ${Math.round(duration / 60)} minutes long. Videos can be up to ${MAX_VIDEO_MINUTES} minutes. Split it into two lessons`);
+        const warn = await webPlaybackWarning(file, duration);
+        if (warn && !confirm(`${warn}.\n\nUpload it anyway?`)) { setBusy(false); setReplacePct(null); return; }
         const path = `${l.course_id}/${l.id}/${Date.now()}-${safeName(file.name)}`;
         await uploadWithProgress(supabase, "academy-videos", path, file, setReplacePct);
         const { error } = await supabase.from("academy_lessons").update({ video_path: path, duration_seconds: duration }).eq("id", l.id);
@@ -387,11 +389,12 @@ export default function VideosTab({ ctx }) {
                         <input value={q.title} disabled={q.status !== "ready" && q.status !== "error" && q.status !== "invalid"} onChange={(e) => patchQ(q.key, { title: e.target.value })} aria-label="Lesson title" />
                         <small>
                           {q.info ? (q.info.unreadable ? "Length unknown" : <b className={q.info.duration > MAX_VIDEO_SECONDS ? "q-bad" : "q-len"}>{fmtDuration(q.info.duration)}</b>) : "Reading…"}
-                          {q.info?.height ? ` · ${q.info.height}p` : ""} · {size(q.file.size)} · {q.file.name}
+                          {q.info?.height ? ` · ${Math.min(q.info.width || q.info.height, q.info.height)}p` : ""} · {size(q.file.size)} · {q.file.name}
                           {q.file.size > 50 * MB && (q.status === "ready" || q.status === "invalid") ? " · over 50 MB, may be refused on the Free plan" : ""}
                         </small>
                         {q.status === "uploading" && <div className="dx-progress"><div style={{ width: `${q.pct * 100}%` }} /></div>}
                         {q.error && <small className="q-err">{q.error}.</small>}
+                        {q.warn && !q.error && <small className="q-warn">⚠ {q.warn}.</small>}
                       </div>
                       <span className="q-state">
                         {q.status === "ready" && "Ready"}
