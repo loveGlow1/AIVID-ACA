@@ -124,3 +124,10 @@ button.adm-b, label.adm-b { cursor: pointer; } button.adm-b:hover, label.adm-b:h
 
 .q-num { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: rgba(88,225,127,.12); color: #58E17F; }
 .q-tools { display: inline-flex; gap: 6px; }
+
+.adm-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 4px; border-radius: 99px; font-size: 11px; font-weight: 800; background: #ff6b6b; color: #1a0505; }
+.adm-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; border: 1px solid rgba(203,213,225,.16); }
+.adm-seg button { padding: 7px 14px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.adm-seg button.active { background: rgba(88,225,127,.18); color: #7cf0a6; }
+.adm-msg-body { margin: 12px 0 !important; color: #d4dae3 !important; font-size: 14px !important; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(203,213,225,.1); }
+a.adm-act { text-decoration: none; }

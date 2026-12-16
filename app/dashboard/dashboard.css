@@ -628,3 +628,13 @@ a.dx-solid-btn, a.dx-outline-btn { text-decoration: none; }
 .dx-sup-q summary::after { content: "+"; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: #58E17F; font-size: 22px; }
 .dx-sup-q[open] summary::after { content: "–"; }
 .dx-sup-q p { margin: 0; padding: 0 16px 14px; color: #b6bdc9; line-height: 1.65; font-size: 14px; }
+
+/* support: message form + history */
+.dx-set-form textarea { width: 100%; background: #040705; border: 1px solid rgba(203,213,225,.2); border-radius: 12px; color: #fff; font: inherit; font-size: 14px; padding: 12px 14px; resize: vertical; min-height: 110px; }
+.dx-set-form textarea:focus, .dx-set-form select:focus { outline: none; border-color: #58E17F; box-shadow: 0 0 0 3px rgba(88,225,127,.12); }
+.dx-set-form select { width: 100%; background: #040705; border: 1px solid rgba(203,213,225,.2); border-radius: 12px; color: #fff; font: inherit; font-size: 14px; padding: 12px 14px; }
+.dx-sup-msgs { display: grid; gap: 10px; max-height: 420px; overflow-y: auto; }
+.dx-sup-msg { padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(203,213,225,.16); background: rgba(255,255,255,.03); display: grid; gap: 6px; }
+.dx-sup-msg-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.dx-sup-msg p { margin: 0; color: #c7ced9; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.dx-sup-msg small { color: var(--muted); font-size: 12px; }

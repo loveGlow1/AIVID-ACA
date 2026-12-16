@@ -21,10 +21,25 @@ const QUICK = [
   ["How do refunds work?", "You can ask within 7 days if you haven't started the course, and payment problems are always fixed or refunded. Read the full Refund Policy at the link below, then choose “Refund request”."]
 ];
 
-export default function SupportCenter({ accountEmail, payments = [] }) {
+export default function SupportCenter({ supabase, userId, accountEmail, payments = [], messages = [], onSent }) {
   const [topic, setTopic] = useState("payment");
   const [ref, setRef] = useState(payments[0]?.reference || "");
   const [copied, setCopied] = useState("");
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sentMsg, setSentMsg] = useState(null); // {ok, text}
+  async function send(e) {
+    e.preventDefault();
+    const msg = text.trim();
+    if (msg.length < 5) return setSentMsg({ ok: false, text: "Please tell us a little more (at least a few words)." });
+    setSending(true); setSentMsg(null);
+    const { error } = await supabase.from("academy_support_messages").insert({ user_id: userId, topic, message: msg, payment_ref: ref || null });
+    setSending(false);
+    if (error) return setSentMsg({ ok: false, text: error.message });
+    setText("");
+    setSentMsg({ ok: true, text: "Message sent. We'll reply to your account email within 2 working days." });
+    onSent?.();
+  }
   const t = TOPICS.find((x) => x[0] === topic);
   const body = [
     "Hello, I need help with Learn Stark AI Video Academy.",
@@ -47,7 +62,47 @@ export default function SupportCenter({ accountEmail, payments = [] }) {
   return (
     <div className="dx-set-grid dx-sup">
       <div className="dx-set-card">
-        <h3><Icon name="headset" size={18} /> Contact us</h3>
+        <h3><Icon name="review" size={18} /> Send us a message</h3>
+        <p className="dx-set-note">Your message is saved straight to our support inbox. We reply to {accountEmail} within 2 working days.</p>
+        <div className="dx-sup-topics" role="radiogroup" aria-label="Topic">
+          {TOPICS.map(([k, label]) => (
+            <button key={k} type="button" role="radio" aria-checked={topic === k} className={topic === k ? "active" : ""} onClick={() => setTopic(k)}>{label}</button>
+          ))}
+        </div>
+        <form className="dx-set-form" onSubmit={send}>
+          {payments.length > 0 && (
+            <label>Payment this is about (optional)
+              <select value={ref} onChange={(e) => setRef(e.target.value)}>
+                <option value="">None</option>
+                {payments.map((o) => <option key={o.id} value={o.reference}>{o.title} · {naira(o.amount_ngn)} · {o.reference}</option>)}
+              </select>
+            </label>
+          )}
+          <label>Your message<textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} maxLength={4000} placeholder={t[3]} required /></label>
+          {sentMsg && <p className={sentMsg.ok ? "dx-ok" : "dx-err"} role="status">{sentMsg.text}</p>}
+          <button className="dx-dl-btn" disabled={sending}>{sending ? "Sending…" : "Send message"}</button>
+        </form>
+      </div>
+
+      <div className="dx-set-card">
+        <h3><Icon name="list" size={18} /> Your messages</h3>
+        {messages.length === 0 && <p className="dx-set-note">You haven't sent us a message yet. Anything you send appears here, with its status.</p>}
+        <div className="dx-sup-msgs">
+          {messages.map((m) => (
+            <div key={m.id} className="dx-sup-msg">
+              <div className="dx-sup-msg-top">
+                <strong>{TOPICS.find((x) => x[0] === m.topic)?.[1] || "Message"}</strong>
+                <span className={m.status === "resolved" ? "dx-pill ok" : "dx-pill"}>{m.status === "resolved" ? "Resolved" : "Open"}</span>
+              </div>
+              <p>{m.message}</p>
+              <small>{new Date(m.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}{m.payment_ref ? ` · ${m.payment_ref}` : ""}</small>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="dx-set-card">
+        <h3><Icon name="headset" size={18} /> Prefer email?</h3>
         <div className="dx-sup-addr">
           <div><small>Email us at</small><strong>{SUPPORT_EMAIL}</strong></div>
           <button type="button" className="dx-dl-btn ghost" onClick={() => copy(SUPPORT_EMAIL, "addr")}>{copied === "addr" ? "Copied ✓" : "Copy"}</button>
