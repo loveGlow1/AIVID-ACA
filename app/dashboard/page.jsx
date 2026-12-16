@@ -59,7 +59,6 @@ export default function Dashboard() {
   const [packageLinks, setPackageLinks] = useState([]);
   const [profileOpen, setProfileOpen] = useState(false);
   const [myDownloads, setMyDownloads] = useState([]);
-  const [myMessages, setMyMessages] = useState([]);
   const [dlFilter, setDlFilter] = useState("all"); // all | video | pdf
   const [dlSort, setDlSort] = useState("newest"); // newest | oldest | name
   const [dlMenu, setDlMenu] = useState(null);
@@ -91,7 +90,7 @@ export default function Dashboard() {
       } catch {}
       return setLoading(false);
     }
-    const [c, l, p, pr, o, pk, pkc, vd, cf, rd, dl, sm] = await Promise.all([
+    const [c, l, p, pr, o, pk, pkc, vd, cf, rd, dl] = await Promise.all([
       supabase.from("academy_courses").select("*").eq("published", true).order("created_at"),
       supabase.from("academy_lessons").select("*").order("position"),
       supabase.from("academy_purchases").select("*").eq("user_id", u.id).order("purchased_at", { ascending: false }),
@@ -102,8 +101,7 @@ export default function Dashboard() {
       supabase.from("academy_view_days").select("*").eq("user_id", u.id),
       supabase.from("academy_course_files").select("*").order("position"),
       supabase.rpc("academy_ready_packages"),
-      supabase.from("academy_downloads").select("item_kind,item_id,created_at").eq("user_id", u.id),
-      supabase.from("academy_support_messages").select("*").eq("user_id", u.id).order("created_at", { ascending: false }).limit(20)
+      supabase.from("academy_downloads").select("item_kind,item_id,created_at").eq("user_id", u.id)
     ]);
     const err = c.error || l.error || p.error || pr.error;
     if (err) setLoadError(err.message);
@@ -119,7 +117,6 @@ export default function Dashboard() {
     setReadyIds(new Set(rd.data || []));
     setPackageLinks(pkc.data || []);
     setMyDownloads(dl.data || []);
-    setMyMessages(sm.data || []);
     if (!err) {
       try {
         localStorage.setItem("aa_snapshot", JSON.stringify({
@@ -145,7 +142,7 @@ export default function Dashboard() {
   }, []);
 
   // stay live: purchases, courses, lessons, progress, orders and plans refresh on their own
-  useLive(supabase, ["academy_purchases", "academy_courses", "academy_lessons", "academy_progress", "academy_orders", "academy_packages", "academy_view_days", "academy_course_files", "academy_lesson_packages", "academy_support_messages"], load);
+  useLive(supabase, ["academy_purchases", "academy_courses", "academy_lessons", "academy_progress", "academy_orders", "academy_packages", "academy_view_days", "academy_course_files", "academy_lesson_packages"], load);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30000); // re-check expiry every 30 s
     return () => clearInterval(id);
@@ -708,7 +705,6 @@ export default function Dashboard() {
               });
               (lessonsByCourse[c.id] || []).forEach((l) => {
                 if (l.pdf_path) { const last = dlOf("pdf", l.id)?.last; rows.push({ key: "p" + l.id, cat: "pdf", badge: "PDF", title: `${l.title} (PDF guide)`, name: `${l.title}.pdf`, course: c.title, courseId: c.id, img, meta: "PDF guide", dk: "pdf", did: l.id, bucket: "academy-files", path: l.pdf_path, previewable: true, last, sortAt: last || l.created_at }); }
-                if (c.allow_download && l.video_path) { const last = dlOf("video", l.id)?.last; rows.push({ key: "v" + l.id, cat: "video", badge: "MP4", title: l.title, name: `${l.title}.mp4`, course: c.title, courseId: c.id, img, meta: `Video · ${fmtTotal(l.duration_seconds || 0) || "0m"}`, dk: "video", did: l.id, bucket: "academy-videos", path: l.video_path, previewable: true, last, sortAt: last || l.created_at }); }
               });
             });
             // lessons saved on this device so they play with no internet
@@ -721,7 +717,7 @@ export default function Dashboard() {
               dlSort === "name" ? a.title.localeCompare(b.title, undefined, { numeric: true })
               : dlSort === "oldest" ? new Date(a.sortAt || 0) - new Date(b.sortAt || 0)
               : new Date(b.sortAt || 0) - new Date(a.sortAt || 0));
-            const TABS3 = [["all", "grid", "All Files"], ["video", "play", "Videos"], ["pdf", "doc", "PDFs"]];
+            const TABS3 = [["all", "grid", "All Files"], ["video", "play", "Offline"], ["pdf", "doc", "PDFs"]];
             return (
               <section className="dx-dls">
                 <header className="dx-dls-head">
@@ -884,14 +880,7 @@ export default function Dashboard() {
                   <p className="muted">Questions about a course or a payment? We reply within 2 working days.</p>
                 </div>
               </header>
-              <SupportCenter
-                supabase={supabase}
-                userId={user?.id}
-                messages={myMessages}
-                onSent={load}
-                accountEmail={user?.email}
-                payments={orders.filter((o) => o.status === "paid").slice(0, 8).map((o) => ({ ...o, title: o.kind === "package" ? packageNames[o.package_id] || "Plan" : "Course" }))}
-              />
+              <SupportCenter accountEmail={user?.email} reference={orders.find((o) => o.status === "paid")?.reference} />
             </section>
           )}
 

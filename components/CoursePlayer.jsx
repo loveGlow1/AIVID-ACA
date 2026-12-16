@@ -312,8 +312,9 @@ export default function CoursePlayer({
                 controls
                 playsInline
                 preload="metadata"
-                controlsList={course.allow_download ? undefined : "nodownload"}
-                onContextMenu={course.allow_download ? undefined : (e) => e.preventDefault()}
+                controlsList="nodownload noremoteplayback"
+                disableRemotePlayback
+                onContextMenu={(e) => e.preventDefault()}
                 onTimeUpdate={onTimeUpdate}
                 onLoadedMetadata={onLoadedMetadata}
                 onPlay={() => {
@@ -422,7 +423,7 @@ export default function CoursePlayer({
             <>
               <h2>Course Downloads</h2>
               {dlMsg && <p className="dx-err">{dlMsg}</p>}
-              {allFiles.length === 0 && !course.allow_download && <p className="muted">This course has no extra files.</p>}
+              {allFiles.length === 0 && <p className="muted">This course has no extra files. The lesson videos are for watching in the academy.</p>}
               <div className="dx-file-list">
                 {allFiles.map((f) => (
                   <div className="dx-file" key={f.key}>
@@ -430,15 +431,6 @@ export default function CoursePlayer({
                     <div><h3>{f.title}</h3><p>{f.kind} <Done kind={f.dk} id={f.did} /></p></div>
                     <button className="dx-outline-btn" disabled={!active} onClick={() => download("academy-files", f.path, safeName(f.title.replace(/ \(PDF guide\)$/, "") + (f.path.match(/\.[a-z0-9]+$/i)?.[0] || ".pdf")), f.dk, f.did)}>
                       <Icon name="download" size={16} /> {dlOf(f.dk, f.did) ? "Download again" : "Download"}
-                    </button>
-                  </div>
-                ))}
-                {course.allow_download && lessons.filter((l) => l.video_path).map((l) => (
-                  <div className="dx-file" key={l.id + "v"}>
-                    <span className="dx-file-icon"><Icon name="play" size={20} /></span>
-                    <div><h3>{l.title}</h3><p>MP4 Video <Done kind="video" id={l.id} /></p></div>
-                    <button className="dx-outline-btn" disabled={!active} onClick={() => download("academy-videos", l.video_path, safeName(`${l.title}.mp4`), "video", l.id)}>
-                      <Icon name="download" size={16} /> {dlOf("video", l.id) ? "Download again" : "Download"}
                     </button>
                   </div>
                 ))}
@@ -494,12 +486,6 @@ export default function CoursePlayer({
           ))}
           {allFiles.length > 3 && <button type="button" className="auth-link" onClick={() => setTab("Downloads")}>See all {allFiles.length} files</button>}
           {allFiles.length === 0 && <p className="dx-note">This course has no extra files.</p>}
-          {course.allow_download && lesson?.video_path && (
-            <button className="dx-solid-btn" disabled={!active}
-              onClick={() => download("academy-videos", lesson.video_path, safeName(`${lesson.title}.mp4`), "video", lesson.id)}>
-              <Icon name="play" size={16} fill /> Download Video (MP4)
-            </button>
-          )}
         </section>
 
         <section className="dx-keep">

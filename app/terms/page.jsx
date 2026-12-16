@@ -35,6 +35,7 @@ export default function Page() {
       <h2>5. What you may do with the content</h2>
       <p>When you buy a plan we give you a personal, non-exclusive, non-transferable licence to watch the courses and use the downloads for your own learning and for your own video projects.</p>
       <p>You may not copy, re-upload, resell, share, publish or give away the lessons, downloads or recordings of them, in whole or in part. You may not use screen recording or other tools to copy and distribute the lessons.</p>
+      <p>Lesson videos are for watching inside the academy. They cannot be downloaded as files; only PDFs and other study materials we provide can be downloaded.</p>
       <p>The &quot;Save for offline&quot; feature lets you keep a lesson on your own device so it plays without internet. It is for your personal use only. Offline copies stop working and are removed when your access ends.</p>
       <p>All course content, branding and materials belong to {COMPANY_NAME} or its licensors. Videos and projects you make yourself using what you learn belong to you, subject to the terms of the AI tools you use.</p>
 

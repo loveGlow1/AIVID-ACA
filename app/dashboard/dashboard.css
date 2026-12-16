@@ -638,3 +638,5 @@ a.dx-solid-btn, a.dx-outline-btn { text-decoration: none; }
 .dx-sup-msg-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .dx-sup-msg p { margin: 0; color: #c7ced9; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .dx-sup-msg small { color: var(--muted); font-size: 12px; }
+
+.dx-sup-single { max-width: 720px; }
