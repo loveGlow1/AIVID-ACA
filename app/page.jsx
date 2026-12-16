@@ -7,6 +7,7 @@ import PricingSection from "@/components/PricingSection";
 import Motion from "@/components/Motion";
 import { supportMailto } from "@/lib/support";
 import MotionThumb from "@/components/MotionThumb";
+import Brand from "@/components/Logo";
 
 export const revalidate = 60; // refresh published courses/packages every minute
 
@@ -44,8 +45,7 @@ export default async function Home() {
       <Motion />
       <header className="navbar">
         <Link href="/" className="brand">
-          <span className="brand-icon">▶</span>
-          <span>Learn Stark AI<br />Video Academy</span>
+          <Brand />
         </Link>
 
         <nav className="nav-links">
@@ -189,8 +189,7 @@ export default async function Home() {
         <div className="footer-cols">
           <div>
             <div className="brand">
-              <span className="brand-icon">▶</span>
-              <span>Learn Stark AI<br />Video Academy</span>
+              <Brand />
             </div>
             <p className="footer-tag">Learn. Create. Inspire.</p>
           </div>

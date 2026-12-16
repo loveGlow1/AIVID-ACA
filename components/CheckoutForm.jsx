@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { callPay, supportUrl } from "@/lib/payments";
 import { naira, LIFETIME_DAYS } from "@/lib/academy";
+import Brand from "@/components/Logo";
 
 export default function CheckoutForm() {
   const params = useSearchParams();
@@ -72,8 +73,7 @@ export default function CheckoutForm() {
     <main className="auth-page">
       <div className="auth-glow" />
       <Link href="/" className="brand auth-brand">
-        <span className="brand-icon">▶</span>
-        <span>Learn Stark AI<br />Video Academy</span>
+        <Brand />
       </Link>
 
       <div className="auth-card">

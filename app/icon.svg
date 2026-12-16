@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="64" height="64" viewBox="-8 -8 116 116" xmlns="http://www.w3.org/2000/svg">
+      <rect x="-8" y="-8" width="116" height="116" rx="26" fill="#0b0f0d"/>
+      <defs>
+        <linearGradient id="ls-a" x1="12" y1="8" x2="78" y2="96" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#5BF59A" />
+          <stop offset="1" stop-color="#10A863" />
+        </linearGradient>
+        <linearGradient id="ls-b" x1="30" y1="20" x2="95" y2="80" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#0E7F5A" />
+          <stop offset="1" stop-color="#1FC77A" />
+        </linearGradient>
+        <linearGradient id="ls-c" x1="20" y1="60" x2="70" y2="96" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#35E58A" />
+          <stop offset="1" stop-color="#0C8E5A" />
+        </linearGradient>
+      </defs>
+      {/* play triangle, drawn as a thick ribbon */}
+      <path d="M22 16 L86 50 L22 84 Z" fill="none" stroke="url(#ls-b)" stroke-width="12" stroke-linejoin="round" opacity=".85" />
+      {/* the kinetic S inside it */}
+      <path d="M66 31 C52 22 30 28 33 42 C36 55 62 50 64 64 C66 78 42 80 30 68" fill="none" stroke="url(#ls-a)" stroke-width="13" stroke-linecap="round" />
+      <path d="M66 31 C52 22 30 28 33 42" fill="none" stroke="#9BFFC8" stroke-width="3" stroke-linecap="round" opacity=".55" />
+      <circle cx="80" cy="30" r="3.4" fill="#7CFFB4" />
+      <path d="M80 30 L70 33" stroke="#7CFFB4" stroke-width="1.8" stroke-linecap="round" />
+    </svg>

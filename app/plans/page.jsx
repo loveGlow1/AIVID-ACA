@@ -2,6 +2,7 @@ import Link from "next/link";
 import { loadCatalogue, buildPlanCards } from "@/lib/plans";
 import PricingSection from "@/components/PricingSection";
 import Motion from "@/components/Motion";
+import Brand from "@/components/Logo";
 
 export const revalidate = 60;
 export const metadata = { title: "Plans & pricing — Learn Stark AI Video Academy" };
@@ -15,8 +16,7 @@ export default async function Plans() {
       <Motion />
       <header className="navbar">
         <Link href="/dashboard" className="brand">
-          <span className="brand-icon">▶</span>
-          <span>Learn Stark AI<br />Video Academy</span>
+          <Brand />
         </Link>
         <nav className="nav-links">
           <Link href="/dashboard">My Library</Link>

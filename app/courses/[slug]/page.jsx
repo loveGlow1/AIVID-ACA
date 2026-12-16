@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { publicClient } from "@/lib/supabase/public";
 import CourseView from "@/components/CourseView";
 import { FALLBACK_THUMBS } from "@/lib/academy";
+import Brand from "@/components/Logo";
 
 export const revalidate = 60;
 
@@ -44,8 +45,7 @@ export default async function CoursePage({ params }) {
     <div className="site">
       <header className="navbar">
         <Link href="/" className="brand">
-          <span className="brand-icon">▶</span>
-          <span>Learn Stark AI<br />Video Academy</span>
+          <Brand />
         </Link>
         <nav className="nav-links">
           <Link href="/">Home</Link>

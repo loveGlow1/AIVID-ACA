@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SUPPORT_EMAIL } from "@/lib/support";
+import Brand from "@/components/Logo";
 
 export const LEGAL_UPDATED = "16 December 2026";
 
@@ -8,8 +9,7 @@ export default function LegalPage({ title, intro, children }) {
     <div className="site">
       <header className="navbar">
         <Link href="/" className="brand">
-          <span className="brand-icon">▶</span>
-          <span>Learn Stark AI<br />Video Academy</span>
+          <Brand />
         </Link>
         <nav className="nav-links">
           <Link href="/">Home</Link>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import Brand from "@/components/Logo";
 
 export default function ResetForm() {
   const router = useRouter();
@@ -30,8 +31,7 @@ export default function ResetForm() {
     <main className="auth-page">
       <div className="auth-glow" />
       <Link href="/" className="brand auth-brand">
-        <span className="brand-icon">▶</span>
-        <span>Learn Stark AI<br />Video Academy</span>
+        <Brand />
       </Link>
       <div className="auth-card">
         <h1>Choose a new password</h1>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient, authConfigured } from "@/lib/supabase/client";
 import { supportUrl } from "@/lib/payments";
+import Brand from "@/components/Logo";
 
 function safeNext(value) {
   return value && value.startsWith("/") && !value.startsWith("//") ? value : "/dashboard";
@@ -51,8 +52,7 @@ export default function AuthForm() {
     <main className="auth-page">
       <div className="auth-glow" />
       <Link href="/" className="brand auth-brand">
-        <span className="brand-icon">▶</span>
-        <span>Learn Stark AI<br />Video Academy</span>
+        <Brand />
       </Link>
 
       <div className="auth-card">

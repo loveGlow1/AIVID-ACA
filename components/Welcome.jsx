@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { callPay } from "@/lib/payments";
 import { supportMailto } from "@/lib/support";
+import Brand from "@/components/Logo";
 
 export default function Welcome() {
   const router = useRouter();
@@ -64,8 +65,7 @@ export default function Welcome() {
     <main className="auth-page">
       <div className="auth-glow" />
       <Link href="/" className="brand auth-brand">
-        <span className="brand-icon">▶</span>
-        <span>Learn Stark AI<br />Video Academy</span>
+        <Brand />
       </Link>
 
       <div className="auth-card">
