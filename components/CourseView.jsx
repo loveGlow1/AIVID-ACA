@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Icon from "@/components/Icon";
 import MotionThumb from "@/components/MotionThumb";
+import { callPay } from "@/lib/payments";
 import { naira, fmtDuration, fmtTotal, LIFETIME_DAYS } from "@/lib/academy";
 
 /**
@@ -24,6 +25,22 @@ export default function CourseView({ course, outline, files, plans, cover }) {
   const [url, setUrl] = useState(null);
   const [owned, setOwned] = useState(false);
   const [stats, setStats] = useState(null);
+
+  const [paying, setPaying] = useState(false);
+  const [payErr, setPayErr] = useState("");
+  const sorted = useMemo(() => [...plans].sort((a, b) => a.price_ngn - b.price_ngn), [plans]);
+  const best = sorted[0];
+  // signed-in buyers go straight to Paystack; new visitors enter name + email first
+  async function payNow(plan) {
+    setPayErr("");
+    setPaying(true);
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return router.push(`/checkout?kind=package&id=${plan.id}`);
+    const { ok, data } = await callPay("checkout", { kind: "package", id: plan.id }, session.access_token);
+    if (ok && data.authorization_url) { window.location.href = data.authorization_url; return; }
+    setPaying(false);
+    setPayErr(data?.error || "Could not open Paystack. Please try again.");
+  }
 
   const lesson = outline[idx];
   const totalSeconds = useMemo(() => outline.reduce((s, l) => s + (l.duration_seconds || 0), 0), [outline]);
@@ -64,13 +81,13 @@ export default function CourseView({ course, outline, files, plans, cover }) {
 
   const enrol = (
     <div className="cv-enrol">
-      {plans.map((p) => (
+      {sorted.map((p) => (
         <Link key={p.id} href={`/checkout?kind=package&id=${p.id}`} className="cv-plan">
           <span>
             <strong>{p.title}</strong>
             <small>{p.viewing_days ? `${p.viewing_days} viewing days · within ${p.access_days} days` : p.access_days >= LIFETIME_DAYS ? "Lifetime access" : `${p.access_days}-day access`}</small>
           </span>
-          <b>{naira(p.price_ngn)}</b>
+          <b>{naira(p.price_ngn)}<em>Pay with Paystack →</em></b>
         </Link>
       ))}
     </div>
@@ -86,6 +103,25 @@ export default function CourseView({ course, outline, files, plans, cover }) {
         {outline.length > 0 && <span><Icon name="list" size={15} /> {outline.length} lesson{outline.length === 1 ? "" : "s"}</span>}
         {totalSeconds > 0 && <span><Icon name="clock" size={15} /> {fmtTotal(totalSeconds)}</span>}
       </div>
+
+      {!owned && (
+        <div className="cv-buy">
+          <div>
+            <span className="cv-buy-label">{best ? (sorted.length > 1 ? "From" : best.title) : "Price"}</span>
+            <strong className="cv-buy-price">{naira(best ? best.price_ngn : course.price_ngn)}</strong>
+            {best && <small>{best.viewing_days ? `${best.viewing_days} viewing days · within ${best.access_days} days` : best.access_days >= LIFETIME_DAYS ? "Lifetime access" : `${best.access_days}-day access`}{sorted.length > 1 ? ` · ${best.title}` : ""}</small>}
+          </div>
+          {best ? (
+            <button type="button" className="btn btn-primary" disabled={paying} onClick={() => payNow(best)}>
+              {paying ? "Opening Paystack…" : `Pay ${naira(best.price_ngn)} with Paystack`} <span className="arr">→</span>
+            </button>
+          ) : (
+            <span className="btn btn-primary cv-off" aria-disabled="true">Not on sale yet</span>
+          )}
+          {sorted.length > 1 && <a href="#enrol" className="cv-buy-more">Compare all plans</a>}
+          {payErr && <p className="auth-msg error" role="alert">{payErr}</p>}
+        </div>
+      )}
 
       {owned && (
         <div className="cv-owned">

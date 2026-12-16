@@ -1183,3 +1183,14 @@ button:focus:not(:focus-visible) { outline: none; }
 .cv-plan small { color: var(--muted); font-size: 13px; }
 .cv-plan b { color: var(--green); font-size: 24px; font-family: var(--font-heading), sans-serif; }
 @media (max-width: 860px) { .cv-layout { grid-template-columns: 1fr; } }
+
+/* price + Paystack bar on the course page */
+.cv-buy{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px;justify-content:space-between;padding:18px 22px;margin:0 0 22px;border:1px solid rgba(142,240,138,.35);border-radius:16px;background:linear-gradient(135deg,rgba(142,240,138,.08),rgba(18,18,18,.9))}
+.cv-buy>div{display:grid;gap:2px}
+.cv-buy-label{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cv-buy-price{font-family:var(--font-heading);font-size:34px;line-height:1.1;color:var(--green)}
+.cv-buy small{color:var(--muted);font-size:13px}
+.cv-buy-more{color:var(--muted);font-size:14px;text-decoration:underline}
+.cv-buy .auth-msg{flex-basis:100%;margin:0}
+.cv-off{opacity:.5;cursor:default;pointer-events:none}
+.cv-plan b em{display:block;font-style:normal;font-weight:500;font-size:12px;color:var(--green);margin-top:2px;text-align:right}
