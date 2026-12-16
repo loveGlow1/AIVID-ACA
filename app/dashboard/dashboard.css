@@ -438,3 +438,14 @@ a.dx-solid-btn, a.dx-outline-btn { text-decoration: none; }
 .dx-empty-link{background:none;border:0;color:#8b93a1;font:inherit;font-size:15px;cursor:pointer;padding:6px}
 .dx-empty-link:hover{color:#fff}
 @media (max-width:640px){.dx-stack{height:170px}.dx-stack-card.left,.dx-stack-card.right{height:105px;top:26px}.dx-stack-card.mid{height:125px}.dx-stack-play{width:62px;height:62px}.dx-stack-mini{display:none}}
+
+/* same hover motion as the pricing cards: lift, emerald glow, image zoom */
+.dx-course, .dx-store-card, .dx-store-wide { transition: transform .4s cubic-bezier(.2,.7,.2,1), border-color .3s, box-shadow .4s; }
+.dx-course:hover, .dx-store-card:hover, .dx-store-wide:hover {
+  transform: translateY(-10px);
+  border-color: rgba(142,240,138,.55);
+  box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 34px rgba(142,240,138,.18), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.dx-course:hover .dx-level, .dx-store-card:hover .dx-level { transform: translateY(2px); }
+.dx-course .dx-level, .dx-store-card .dx-level { transition: transform .3s; }
+@media (prefers-reduced-motion: reduce) { .dx-course:hover, .dx-store-card:hover, .dx-store-wide:hover { transform: none; } }
