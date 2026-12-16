@@ -10,7 +10,7 @@ import MotionThumb from "@/components/MotionThumb";
 import { useLive } from "@/lib/live";
 import QuickBuy from "@/components/QuickBuy";
 import SupportCard from "@/components/SupportCard";
-import { naira, fmtDate, daysLeft, isLifetime, thumbUrl, safeName, downloadPrivate, FALLBACK_THUMBS, titleCase, fmtTotal, LIFETIME_DAYS } from "@/lib/academy";
+import { naira, fmtDate, daysLeft, isLifetime, thumbUrl, safeName, downloadPrivate, FALLBACK_THUMBS, titleCase, fmtTotal, LIFETIME_DAYS, squareAvatar } from "@/lib/academy";
 import "./dashboard.css";
 import Brand from "@/components/Logo";
 
@@ -265,6 +265,41 @@ export default function Dashboard() {
   const onProgress = (lessonId, patch) =>
     setProgress((prev) => ({ ...prev, [lessonId]: { ...prev[lessonId], lesson_id: lessonId, updated_at: new Date().toISOString(), ...patch } }));
 
+  const avatarUrl = user?.user_metadata?.avatar_url || null;
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  async function uploadAvatar(file) {
+    if (!file) return;
+    setSettingsMsg("");
+    if (!file.type.startsWith("image/")) return setSettingsMsg("Choose a picture (JPG, PNG or WebP).");
+    if (file.size > 12 * 1048576) return setSettingsMsg("That picture is too large. Choose one under 12 MB.");
+    setAvatarBusy(true);
+    try {
+      const blob = await squareAvatar(file);
+      const path = `${user.id}/avatar-${Date.now()}.jpg`;
+      const { error: upErr } = await supabase.storage.from("academy-avatars").upload(path, blob, { contentType: "image/jpeg", cacheControl: "3600" });
+      if (upErr) throw upErr;
+      const url = supabase.storage.from("academy-avatars").getPublicUrl(path).data.publicUrl;
+      const { data, error } = await supabase.auth.updateUser({ data: { avatar_url: url, avatar_path: path } });
+      if (error) throw error;
+      const old = user?.user_metadata?.avatar_path;
+      if (old && old !== path) supabase.storage.from("academy-avatars").remove([old]).then(() => {});
+      setUser(data.user);
+      setSettingsMsg("Profile photo updated.");
+    } catch (e) { setSettingsMsg(e.message || "Could not upload the picture."); }
+    setAvatarBusy(false);
+  }
+  async function removeAvatar() {
+    setSettingsMsg("");
+    setAvatarBusy(true);
+    const old = user?.user_metadata?.avatar_path;
+    if (old) await supabase.storage.from("academy-avatars").remove([old]);
+    const { data, error } = await supabase.auth.updateUser({ data: { avatar_url: null, avatar_path: null } });
+    setAvatarBusy(false);
+    if (error) return setSettingsMsg(error.message);
+    setUser(data.user);
+    setSettingsMsg("Profile photo removed.");
+  }
+
   async function saveName(e) {
     e.preventDefault();
     setSettingsMsg("");
@@ -492,7 +527,7 @@ export default function Dashboard() {
 
           <div className="dx-profilewrap" data-pop="profile">
             <button className="dx-user" onClick={() => { setProfileOpen((v) => !v); setBellOpen(false); }} aria-haspopup="menu" aria-expanded={profileOpen}>
-              <span className="avatar">{displayName[0]?.toUpperCase()}</span>
+              <span className="avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : displayName[0]?.toUpperCase()}</span>
               <span className="dx-username">{displayName}</span>
               <Icon name="chevron" size={14} />
             </button>
@@ -702,6 +737,20 @@ export default function Dashboard() {
               <span className="section-label">ACCOUNT</span>
               <h1 className="dx-h1">Settings</h1>
               {settingsMsg && <p className="dx-ok" role="status">{settingsMsg}</p>}
+              <div className="dx-photo">
+                <span className="dx-photo-img">{avatarUrl ? <img src={avatarUrl} alt="Your profile photo" /> : <b>{displayName[0]?.toUpperCase()}</b>}</span>
+                <div>
+                  <h3>Profile photo</h3>
+                  <p>A square picture works best. JPG, PNG or WebP.</p>
+                  <div className="dx-photo-actions">
+                    <label className="dx-solid-btn dx-photo-pick" aria-disabled={avatarBusy}>
+                      {avatarBusy ? "Uploading…" : avatarUrl ? "Change photo" : "Upload photo"}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={avatarBusy} onChange={(e) => { uploadAvatar(e.target.files[0]); e.target.value = ""; }} />
+                    </label>
+                    {avatarUrl && <button type="button" className="dx-outline-btn" disabled={avatarBusy} onClick={removeAvatar}>Remove</button>}
+                  </div>
+                </div>
+              </div>
               <div className="dx-file-list">
                 <div className="dx-file"><div><h3>Email</h3><p>{user?.email}</p></div></div>
               </div>
