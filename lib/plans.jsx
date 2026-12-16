@@ -32,7 +32,7 @@ const plans = [
     items: ["Full access to AI Movie Starter & AI Video Mastery + resources", "31-day access"]
   },
   {
-    name: "Premium Bundle", price: 300000, featured: false, icon: "gem", caption: "One-time payment · lifetime access",
+    name: "Premium Bundle", price: 248000, featured: false, icon: "gem", caption: "One-time payment · lifetime access",
     items: [
       "Everything in Complete Course + the Complete AI Video Bundle",
       "Bonuses, templates & priority support",
