@@ -305,7 +305,6 @@ export default function Dashboard() {
 
   // a course with no uploaded video yet says so; the note disappears the moment a video is uploaded
   const hasVideo = (c) => (lessonsByCourse[c.id] || []).some((l) => l.video_path);
-  const NoVideo = ({ c }) => (hasVideo(c) ? null : <span className="dx-novideo"><Icon name="clock" size={12} /> No videos uploaded yet</span>);
 
   const download = async (bucket, path, name) => {
     setDlMsg("");
@@ -360,9 +359,8 @@ export default function Dashboard() {
                   <div className="dx-store-body">
                     <h3>{c.title}</h3>
                     <p className="dx-clamp">{c.description}</p>
-                    <NoVideo c={c} />
                     <div className="dx-store-meta">
-                      <span><Icon name="clock" size={14} /> {total > 0 ? fmtTotal(total) : "Lessons being added"}</span>
+                      {total > 0 && <span><Icon name="clock" size={14} /> {fmtTotal(total)}</span>}
                       {ls.length > 0 && <span><Icon name="list" size={14} /> {ls.length} lesson{ls.length === 1 ? "" : "s"}</span>}
                     </div>
                     <div className="dx-store-buy">
@@ -390,7 +388,6 @@ export default function Dashboard() {
                 <div className="dx-store-wide-body">
                   <h3>{c.title}</h3>
                   <p>Every course in one plan, with bonuses and lifetime access. The easiest way to get everything.</p>
-                  <NoVideo c={c} />
                   <div className="dx-store-buy">
                     <div>
                       <strong>{naira(o.price_ngn)}</strong>
@@ -556,7 +553,6 @@ export default function Dashboard() {
                         <small className={a?.active ? "" : "dim"}>{status}</small>
                         <h3>{c.title}</h3>
                         <p className="dx-clamp">{c.description}</p>
-                        {!a && <NoVideo c={c} />}
                         {a?.active && (
                           <>
                             <div className="dx-progress-info"><span>{percent(c)}% completed</span><span>{(lessonsByCourse[c.id] || []).length} lessons</span></div>
