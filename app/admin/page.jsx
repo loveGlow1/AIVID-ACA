@@ -10,6 +10,7 @@ import VideosTab from "@/components/admin/VideosTab";
 import CoursesTab from "@/components/admin/CoursesTab";
 import PlansTab from "@/components/admin/PlansTab";
 import SalesTab from "@/components/admin/SalesTab";
+import InboxTab from "@/components/admin/InboxTab";
 import "../dashboard/dashboard.css";
 import "./admin.css";
 
@@ -17,7 +18,8 @@ const TABS = [
   ["videos", "Videos", "play"],
   ["courses", "Courses", "list"],
   ["plans", "Plans", "star"],
-  ["sales", "Sales", "cart"]
+  ["sales", "Sales", "cart"],
+  ["inbox", "Support", "headset"]
 ];
 
 export default function Admin() {
@@ -25,7 +27,7 @@ export default function Admin() {
   const [supabase] = useState(() => createClient());
   const [state, setState] = useState("loading"); // loading | denied | ok
   const [tab, setTab] = useState("videos");
-  const [data, setData] = useState({ courses: [], lessons: [], packages: [], pkgCourses: [], orders: [], files: [], tiers: [], readyIds: [], downloads: [] });
+  const [data, setData] = useState({ courses: [], lessons: [], packages: [], pkgCourses: [], orders: [], files: [], tiers: [], readyIds: [], downloads: [], messages: [] });
   const [toast, setToast] = useState(null);
   const toastTimer = useRef();
 
@@ -41,7 +43,7 @@ export default function Admin() {
     if (!user) return router.replace("/login?next=/admin");
     const { data: admin } = await supabase.from("academy_admins").select("user_id").maybeSingle();
     if (!admin) return setState("denied");
-    const [c, l, pk, pc, o, cf, lt, rd, dl] = await Promise.all([
+    const [c, l, pk, pc, o, cf, lt, rd, dl, sm] = await Promise.all([
       supabase.from("academy_courses").select("*").order("created_at"),
       supabase.from("academy_lessons").select("*").order("position"),
       supabase.from("academy_packages").select("*").order("price_ngn"),
@@ -50,11 +52,12 @@ export default function Admin() {
       supabase.from("academy_course_files").select("*").order("position"),
       supabase.from("academy_lesson_packages").select("*"),
       supabase.rpc("academy_ready_packages"),
-      supabase.rpc("academy_download_report")
+      supabase.rpc("academy_download_report"),
+      supabase.from("academy_support_messages").select("*").order("created_at", { ascending: false }).limit(200)
     ]);
     setData({
       courses: c.data || [], lessons: l.data || [], packages: pk.data || [], pkgCourses: pc.data || [],
-      orders: o.data || [], files: cf.data || [], tiers: lt.data || [], readyIds: rd.data || [], downloads: dl.data || []
+      orders: o.data || [], files: cf.data || [], tiers: lt.data || [], readyIds: rd.data || [], downloads: dl.data || [], messages: sm.data || []
     });
     setState("ok");
   }, [supabase, router]);
@@ -67,12 +70,13 @@ export default function Admin() {
   const go = (k) => { setTab(k); history.replaceState(null, "", `#${k}`); };
 
   // uploads, payments and edits show up without refreshing
-  useLive(supabase, ["academy_orders", "academy_courses", "academy_lessons", "academy_packages", "academy_package_courses", "academy_course_files", "academy_lesson_packages", "academy_downloads"], () => state === "ok" && load());
+  useLive(supabase, ["academy_orders", "academy_courses", "academy_lessons", "academy_packages", "academy_package_courses", "academy_course_files", "academy_lesson_packages", "academy_downloads", "academy_support_messages"], () => state === "ok" && load());
 
   if (state === "loading") return <div className="adm"><p className="muted">Loading…</p></div>;
   if (state === "denied") notFound(); // not an admin: the page simply does not exist for you
 
   const ctx = { supabase, say, reload: load, ...data };
+  const openCount = data.messages.filter((m) => m.status === "open").length;
 
   return (
     <div className="adm">
@@ -87,7 +91,7 @@ export default function Admin() {
       <nav className="adm-tabs" aria-label="Admin sections">
         {TABS.map(([k, label, icon]) => (
           <button key={k} type="button" className={tab === k ? "active" : ""} onClick={() => go(k)}>
-            <Icon name={icon} size={16} /> {label}
+            <Icon name={icon} size={16} /> {label}{k === "inbox" && openCount > 0 && <span className="adm-count">{openCount}</span>}
           </button>
         ))}
       </nav>
@@ -98,6 +102,7 @@ export default function Admin() {
       {tab === "courses" && <CoursesTab ctx={ctx} />}
       {tab === "plans" && <PlansTab ctx={ctx} />}
       {tab === "sales" && <SalesTab ctx={ctx} />}
+      {tab === "inbox" && <InboxTab ctx={ctx} />}
     </div>
   );
 }
