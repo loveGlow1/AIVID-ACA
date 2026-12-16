@@ -917,7 +917,7 @@ button { font: inherit; cursor: pointer; }
   background-size: 44px 44px; }
 .pr-glow { position: absolute; left: 50%; top: 52%; width: 760px; height: 420px; transform: translate(-50%, -50%); background: #35c85c; filter: blur(150px); opacity: .13; pointer-events: none; }
 .pr-heading { position: relative; margin-bottom: 52px; }
-.pr-heading h2 { margin: 0 0 12px; font-size: clamp(30px, 4.4vw, 48px); letter-spacing: -1.2px; }
+.pr-heading h1, .pr-heading h2 { margin: 0 0 12px; font-size: clamp(30px, 4.4vw, 48px); letter-spacing: -1.2px; }
 .pr-heading p { margin: 0; color: var(--muted); font-size: clamp(14px, 1.6vw, 18px); }
 .pr-grid { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; max-width: 1040px; margin: 0 auto; align-items: center; text-align: left; }
 .pr-card { position: relative; padding: 28px 26px 30px; border-radius: 18px; border: 1px solid rgba(255,255,255,.1); background: linear-gradient(180deg, rgba(25,27,25,.92), rgba(14,15,14,.92)); backdrop-filter: blur(6px); }

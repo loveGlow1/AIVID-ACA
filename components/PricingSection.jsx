@@ -1,12 +1,12 @@
 import Link from "next/link";
 import TagIcon from "@/components/TagIcon";
 
-export default function PricingSection({ planCards }) {
+export default function PricingSection({planCards, asH1 = false }) {
   return (
         <section className="section pr-section" id="pricing">
           <div className="pr-glow" aria-hidden="true" />
           <div className="pr-heading" data-reveal>
-            <h2>Simple, Transparent Pricing</h2>
+            {asH1 ? <h1>Simple, Transparent Pricing</h1> : <h2>Simple, Transparent Pricing</h2>}
             <p>Choose the perfect plan to master AI video generation and storytelling</p>
           </div>
 

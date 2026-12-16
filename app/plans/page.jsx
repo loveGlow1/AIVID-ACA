@@ -26,7 +26,7 @@ export default async function Plans() {
         </div>
       </header>
       <main>
-        <PricingSection planCards={planCards} />
+        <PricingSection planCards={planCards} asH1 />
       </main>
     </div>
   );

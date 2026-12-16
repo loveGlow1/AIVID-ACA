@@ -339,6 +339,14 @@ export default function Dashboard() {
   }
 
   async function logOut() {
+    // leave nothing of this account on the device: saved lessons, the offline copy of the dashboard and cached lists
+    try {
+      localStorage.removeItem("aa_snapshot");
+      localStorage.removeItem("aa_pending_views");
+      Object.keys(localStorage).filter((k) => k.startsWith("aa_open_")).forEach((k) => localStorage.removeItem(k));
+    } catch {}
+    try { for (const r of await listOffline()) await removeOffline(r.lessonId); } catch {}
+    try { await caches.delete("aivid-shell-v1"); } catch {}
     await supabase.auth.signOut();
     router.replace("/login");
     router.refresh();
@@ -945,7 +953,7 @@ export default function Dashboard() {
 
                 <div className="dx-set-card">
                   <h3><Icon name="download" size={18} /> Offline lessons</h3>
-                  <p className="dx-set-note">Lessons you save for offline are kept on this device and play without internet until your access ends.</p>
+                  <p className="dx-set-note">Lessons you save for offline are kept on this device and play without internet until your access ends. Signing out removes them from this device.</p>
                   <div className="dx-set-stat"><b>{offlineList.length}</b><span>lesson{offlineList.length === 1 ? "" : "s"} saved on this device</span></div>
                   <div className="dx-photo-actions">
                     <button type="button" className="dx-dl-btn ghost" onClick={() => go("Downloads")}>View downloads</button>
