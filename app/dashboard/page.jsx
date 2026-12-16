@@ -12,7 +12,7 @@ import QuickBuy from "@/components/QuickBuy";
 import SupportCard from "@/components/SupportCard";
 import { naira, fmtDate, daysLeft, isLifetime, thumbUrl, safeName, downloadPrivate, FALLBACK_THUMBS, titleCase, fmtTotal, LIFETIME_DAYS } from "@/lib/academy";
 import "./dashboard.css";
-import Brand, { LogoMark } from "@/components/Logo";
+import Brand from "@/components/Logo";
 
 // Tabs live in the URL hash so the browser's Back and Forward buttons move between them.
 const SLUGS = {
@@ -444,7 +444,7 @@ export default function Dashboard() {
         <header className="dx-topbar">
           <button className="dx-burger" onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="Menu">☰</button>
           <Link href="/dashboard" className="brand dx-topbrand">
-            <LogoMark size={34} />
+            <Brand />
           </Link>
 
           <div className="dx-search" data-pop="search">

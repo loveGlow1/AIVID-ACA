@@ -1211,12 +1211,15 @@ button:focus:not(:focus-visible) { outline: none; }
 .legal code{background:rgba(255,255,255,.08);padding:2px 6px;border-radius:6px;font-size:13px}
 .legal-links{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:48px;padding-top:22px;border-top:1px solid var(--border);font-size:14px}
 
-/* logo: transparent PNG artwork, scaled from pre-sized files so it stays sharp */
+/* logo: transparent PNG artwork. Sized by width, height follows the artwork, so it can shrink but never squash or clip. */
 .brand { gap: 0; }
-.brand-logo, .brand-mark { display: block; flex: none; max-width: 100%; }
-.brand-logo { height: 60px; width: auto; }
-.brand-mark { height: 40px; width: auto; }
-.dx-sbrand .brand-logo { height: 54px; }
-.footer-cols .brand-logo { height: 76px; }
-.auth-brand .brand-logo { height: 76px; }
-@media (max-width: 560px) { .brand-logo { height: 46px; } .footer-cols .brand-logo, .auth-brand .brand-logo { height: 60px; } }
+.brand-logo, .brand-mark { display: block; flex: none; max-width: 100%; height: auto; object-fit: contain; overflow: visible; }
+.brand-logo { width: 208px; }
+.brand-mark { width: 38px; }
+.dx-sbrand .brand-logo { width: 186px; }
+.footer-cols .brand-logo { width: 260px; }
+.auth-brand .brand-logo { width: 260px; }
+@media (max-width: 560px) { .brand-logo { width: 158px; } .footer-cols .brand-logo, .auth-brand .brand-logo { width: 206px; } }
+.dx-topbrand .brand-logo { width: 150px; }
+.nav-actions .btn { white-space: nowrap; }
+@media (max-width: 900px) { .navbar .brand-logo { width: 160px; } .nav-links { gap: 14px; } .nav-links a { font-size: 13px; white-space: nowrap; } .nav-actions .btn { padding: 10px 14px; } }
