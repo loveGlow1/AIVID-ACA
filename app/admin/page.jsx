@@ -52,6 +52,8 @@ export default function Admin() {
   const [lPdf, setLPdf] = useState(null);
   const [lPreview, setLPreview] = useState(false);
   const [files, setFiles] = useState([]);
+  const [watchId, setWatchId] = useState(null);
+  const [watchUrl, setWatchUrl] = useState(null);
   const [fileTitle, setFileTitle] = useState("");
   const [fileObj, setFileObj] = useState(null);
   const [upload, setUpload] = useState(null); // {label, pct}
@@ -99,6 +101,14 @@ export default function Admin() {
   }, [openId, courses.length]);
   const openLessons = lessons.filter((l) => l.course_id === openId);
   const openFiles = files.filter((f) => f.course_id === openId);
+  const watching = openLessons.find((l) => l.id === watchId) || openLessons.find((l) => l.video_path) || null;
+  useEffect(() => {
+    let off = false;
+    setWatchUrl(null);
+    if (!watching?.video_path) return;
+    supabase.storage.from("academy-videos").createSignedUrl(watching.video_path, 3600).then(({ data }) => { if (!off && data) setWatchUrl(data.signedUrl); });
+    return () => { off = true; };
+  }, [supabase, watching?.id, watching?.video_path]);
   // tick "free preview" by default for the very first lesson of a course
   useEffect(() => { setLPreview(openLessons.length === 0); }, [openId, openLessons.length]);
 
@@ -170,6 +180,7 @@ export default function Admin() {
     setMsg("");
     if (!lTitle.trim()) return setMsg("Give the lesson a title.");
     if (!lVideo) return setMsg("Choose a video file.");
+    if (lVideo.size > 50 * 1048576 && !confirm(`This video is ${(lVideo.size / 1048576).toFixed(0)} MB. The Free Supabase plan only accepts files up to 50 MB, so the upload will probably be refused.\n\nTip: compress it first (HandBrake works well), or upgrade your Supabase plan.\n\nTry the upload anyway?`)) return;
     const lessonId = crypto.randomUUID();
     try {
       setUpload({ label: "Reading video…", pct: 0 });
@@ -449,6 +460,24 @@ export default function Admin() {
             )}
             <button className="dx-solid-btn" disabled={saving}>{saving ? "Saving…" : "Save course details"}</button>
           </form>
+
+          <h3 className="adm-sub">Watch your lessons</h3>
+          {openLessons.some((l) => l.video_path) ? (
+            <div className="adm-grid">
+              <div className="adm-video">
+                {watchUrl ? <video key={watching.id} src={watchUrl} controls playsInline preload="metadata" /> : <p className="muted">Loading video…</p>}
+              </div>
+              <div className="adm-lessonlist">
+                {openLessons.map((l, i) => (
+                  <button key={l.id} type="button" disabled={!l.video_path} className={watching?.id === l.id ? "active" : ""} onClick={() => setWatchId(l.id)}>
+                    <span>{i + 1}. {l.title}</span><small>{fmtDuration(l.duration_seconds)}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="muted">Upload your first lesson below and it will appear here, ready to play, as soon as the upload finishes.</p>
+          )}
 
           <h3 className="adm-sub">Lessons</h3>
           {openLessons.length === 0 && <p className="muted">No lessons yet.</p>}

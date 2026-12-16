@@ -255,7 +255,7 @@ export default function CoursePlayer({
             {videoState === "idle" && active && !lesson?.video_path && (
               <div className="dx-video-msg">
                 <Icon name="play" size={28} />
-                <p>{lessons.length === 0 ? "This course has no lessons yet." : "This lesson has no video yet."}</p>
+                <p>{lessons.length === 0 ? "The first lesson is on its way to this course." : "This lesson has no video yet."}</p>
                 {access.viewing && <p className="dx-video-sub">A viewing day is only used when you press play, so nothing is used while you wait.</p>}
               </div>
             )}

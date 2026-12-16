@@ -20,3 +20,13 @@
 .adm-check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
 .adm-check-list li.ok { color: var(--green); }
 .adm-check-list li.todo { color: #fbbf24; }
+.adm-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 14px; align-items: start; }
+.adm-video { aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: grid; place-items: center; }
+.adm-video video { width: 100%; height: 100%; display: block; }
+.adm-lessonlist { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #121212; }
+.adm-lessonlist button { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 12px 14px; background: none; border: 0; border-top: 1px solid var(--border); color: #e5e7eb; font-size: 13px; text-align: left; }
+.adm-lessonlist button:first-child { border-top: 0; }
+.adm-lessonlist button.active { background: rgba(142,240,138,.14); color: #fff; }
+.adm-lessonlist button:disabled { opacity: .4; }
+.adm-lessonlist small { color: var(--muted); }
+@media (max-width: 760px) { .adm-grid { grid-template-columns: 1fr; } }
