@@ -356,3 +356,5 @@ a.dx-solid-btn, a.dx-outline-btn { text-decoration: none; }
 .dx-offline-prog{display:flex;flex-direction:column;gap:6px;min-width:240px;font-size:14px;color:var(--muted)}
 .dx-offline-prog .dx-progress{display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
 .dx-offline-prog .dx-progress span{display:block;height:100%;background:var(--green);transition:width .2s}
+
+.dx-price{font-family:var(--font-heading);font-size:22px;font-weight:700;color:var(--green);margin:2px 0 6px}

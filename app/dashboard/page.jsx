@@ -525,7 +525,9 @@ export default function Dashboard() {
                 {courses.map((c) => {
                   const a = accessByCourse[c.id];
                   const img = thumbUrl(supabase, c.thumbnail_path) || FALLBACK_THUMBS[c.slug];
-                  const status = !a ? "NOT ENROLLED" : a.active ? (isLifetime(a.expiresAt) ? "YOURS · LIFETIME ACCESS" : (a.viewing ? `YOURS · ${a.viewing.allowed - a.viewing.used} VIEWING DAY${a.viewing.allowed - a.viewing.used === 1 ? "" : "S"} LEFT` : `YOURS · ${daysLeft(a.expiresAt)} DAYS LEFT`)) : (a.reason === "used" ? "VIEWING DAYS USED" : "ACCESS ENDED");
+                  const offer = offers[c.id];
+                  const isBundle = c.slug === "complete-ai-video-bundle";
+                  const status = !a ? "NOT UNLOCKED" : a.active ? (isLifetime(a.expiresAt) ? "YOURS · LIFETIME ACCESS" : (a.viewing ? `YOURS · ${a.viewing.allowed - a.viewing.used} VIEWING DAY${a.viewing.allowed - a.viewing.used === 1 ? "" : "S"} LEFT` : `YOURS · ${daysLeft(a.expiresAt)} DAYS LEFT`)) : (a.reason === "used" ? "VIEWING DAYS USED" : "ACCESS ENDED");
                   return (
                     <article className="dx-course clickable" key={c.id} onClick={() => (a ? openCourse(c.id) : router.push(`/courses/${c.slug}`))}>
                       <div className="dx-course-imgwrap">
@@ -536,14 +538,23 @@ export default function Dashboard() {
                         <small className={a?.active ? "" : "dim"}>{status}</small>
                         <h3>{c.title}</h3>
                         <p className="dx-clamp">{c.description}</p>
+                        {a?.active && (
+                          <>
+                            <div className="dx-progress-info"><span>{percent(c)}% completed</span><span>{(lessonsByCourse[c.id] || []).length} lessons</span></div>
+                            <div className="dx-progress"><div style={{ width: `${percent(c)}%` }} /></div>
+                          </>
+                        )}
+                        {!a && (offer || c.price_ngn > 0) && <div className="dx-price">{naira(offer?.price_ngn ?? c.price_ngn)}</div>}
                         {a?.active ? (
                           <button className="dx-solid-btn" onClick={(e) => { e.stopPropagation(); openCourse(c.id); }}>
-                            {percent(c) === 100 ? "Review Course" : "Continue Course"} →
+                            {percent(c) === 0 ? "Start Course" : percent(c) === 100 ? "Review Course" : "Continue Course"} →
                           </button>
                         ) : a ? (
                           <Link className="dx-solid-btn" href={`/checkout?kind=course&id=${c.id}`} onClick={(e) => e.stopPropagation()}>Renew access — {naira(c.price_ngn)}</Link>
                         ) : (
-                          <Link className="dx-outline-btn" href={`/courses/${c.slug}`} onClick={(e) => e.stopPropagation()}>View course →</Link>
+                          offer && readyIds.has(offer.id)
+                            ? <Link className="dx-solid-btn" href={`/checkout?kind=package&id=${offer.id}`} onClick={(e) => e.stopPropagation()}>{isBundle ? "Get Bundle" : "Unlock Course"} →</Link>
+                            : <Link className="dx-outline-btn" href={`/courses/${c.slug}`} onClick={(e) => e.stopPropagation()}>View course →</Link>
                         )}
                       </div>
                     </article>
@@ -576,7 +587,7 @@ export default function Dashboard() {
                         <div className="dx-progress"><div style={{ width: `${percent(c)}%` }} /></div>
                         {a.active ? (
                           <button className="dx-solid-btn" onClick={(e) => { e.stopPropagation(); openCourse(c.id); }}>
-                            {percent(c) === 100 ? "Review Course" : "Continue Course"} →
+                            {percent(c) === 0 ? "Start Course" : percent(c) === 100 ? "Review Course" : "Continue Course"} →
                           </button>
                         ) : (
                           <Link className="dx-solid-btn" href={`/checkout?kind=course&id=${c.id}`} onClick={(e) => e.stopPropagation()}>Renew access — {naira(c.price_ngn)}</Link>
