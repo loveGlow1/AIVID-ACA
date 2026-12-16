@@ -10,6 +10,7 @@ import MotionThumb from "@/components/MotionThumb";
 import Brand from "@/components/Logo";
 import Newsletter from "@/components/Newsletter";
 import Faq from "@/components/Faq";
+import { COMPANY_NAME, COMPANY_KIND } from "@/lib/company";
 
 export const revalidate = 60; // refresh published courses/packages every minute
 
@@ -216,7 +217,7 @@ export default async function Home() {
             <Newsletter />
           </div>
         </div>
-        <small>© 2026 Learn Stark AI Video Academy. All rights reserved.</small>
+        <small>© 2026 {COMPANY_NAME}. All rights reserved.</small>
       </footer>
     </div>
   );

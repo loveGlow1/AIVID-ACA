@@ -1,11 +1,12 @@
 import LegalPage from "@/components/LegalPage";
 import { SUPPORT_EMAIL } from "@/lib/support";
+import { COMPANY_NAME, COMPANY_KIND } from "@/lib/company";
 
 export const metadata = { title: "Terms of Service — Learn Stark AI Video Academy" };
 
 export default function Page() {
   return (
-    <LegalPage title="Terms of Service" intro="These terms explain what you are buying from Learn Stark AI Video Academy and the rules for using it. By paying for a plan or creating an account you agree to them.">
+    <LegalPage title="Terms of Service" intro={`These terms are an agreement between you and ${COMPANY_NAME}, ${COMPANY_KIND} (“we”, “us”), which runs Learn Stark AI Video Academy. They explain what you are buying and the rules for using it. By paying for a plan or creating an account you agree to them.`}>
       <h2>1. What we sell</h2>
       <p>We sell online video courses about creating videos with AI tools. Each course contains video lessons and may include downloadable files such as PDF guides and prompt sheets. Everything is digital. Nothing is posted to you and no physical product is sold.</p>
       <p>Courses are sold through plans. A plan gives you access to the courses listed on it. The plan name, the courses it includes, its price in Nigerian Naira (₦) and its access period are shown on the checkout screen before you pay. The price shown at checkout is the price you pay.</p>
@@ -35,7 +36,7 @@ export default function Page() {
       <p>When you buy a plan we give you a personal, non-exclusive, non-transferable licence to watch the courses and use the downloads for your own learning and for your own video projects.</p>
       <p>You may not copy, re-upload, resell, share, publish or give away the lessons, downloads or recordings of them, in whole or in part. You may not use screen recording or other tools to copy and distribute the lessons.</p>
       <p>The &quot;Save for offline&quot; feature lets you keep a lesson on your own device so it plays without internet. It is for your personal use only. Offline copies stop working and are removed when your access ends.</p>
-      <p>All course content, branding and materials belong to Learn Stark AI Video Academy or its licensors. Videos and projects you make yourself using what you learn belong to you, subject to the terms of the AI tools you use.</p>
+      <p>All course content, branding and materials belong to {COMPANY_NAME} or its licensors. Videos and projects you make yourself using what you learn belong to you, subject to the terms of the AI tools you use.</p>
 
       <h2>6. What the courses are, and are not</h2>
       <p>The courses teach techniques and workflows for AI video creation. They are educational. We do not promise any particular result, income, audience or career outcome.</p>

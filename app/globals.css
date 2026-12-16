@@ -1238,3 +1238,5 @@ button:focus:not(:focus-visible) { outline: none; }
 .faq-item a { color: #58E17F; text-decoration: underline; }
 .nl-msg { margin: 8px 0 0; font-size: 13px; color: #58E17F; }
 .nl-msg.error { color: #ff8a8a; }
+.legal-co{margin:40px 0 0;color:var(--muted);font-size:14px}
+.legal-co + .legal-links{margin-top:14px;padding-top:14px}

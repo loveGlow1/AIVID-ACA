@@ -1,11 +1,12 @@
 import LegalPage from "@/components/LegalPage";
 import { SUPPORT_EMAIL } from "@/lib/support";
+import { COMPANY_NAME, COMPANY_KIND } from "@/lib/company";
 
 export const metadata = { title: "Privacy Policy — Learn Stark AI Video Academy" };
 
 export default function Page() {
   return (
-    <LegalPage title="Privacy Policy" intro="This explains what personal information Learn Stark AI Video Academy collects, why, who helps us handle it, and the choices you have.">
+    <LegalPage title="Privacy Policy" intro={`This explains what personal information ${COMPANY_NAME}, ${COMPANY_KIND}, collects through Learn Stark AI Video Academy, why, who helps us handle it, and the choices you have. We are the controller of the personal information described here.`}>
       <h2>1. What we collect</h2>
       <ul>
         <li><strong>Account details:</strong> your name and email address, and your password (stored in scrambled form; we cannot read it).</li>

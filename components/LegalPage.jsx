@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SUPPORT_EMAIL } from "@/lib/support";
 import Brand from "@/components/Logo";
+import { COMPANY_NAME, COMPANY_KIND } from "@/lib/company";
 
 export const LEGAL_UPDATED = "16 December 2026";
 
@@ -26,6 +27,7 @@ export default function LegalPage({ title, intro, children }) {
         <p className="legal-meta">Last updated {LEGAL_UPDATED}</p>
         {intro && <p className="legal-intro">{intro}</p>}
         {children}
+        <p className="legal-co">Learn Stark AI Video Academy is operated by {COMPANY_NAME}, {COMPANY_KIND}.</p>
         <nav className="legal-links" aria-label="Legal pages">
           <Link href="/terms">Terms of Service</Link>
           <Link href="/privacy">Privacy Policy</Link>

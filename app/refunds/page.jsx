@@ -1,11 +1,12 @@
 import LegalPage from "@/components/LegalPage";
 import { SUPPORT_EMAIL } from "@/lib/support";
+import { COMPANY_NAME, COMPANY_KIND } from "@/lib/company";
 
 export const metadata = { title: "Refund Policy — Learn Stark AI Video Academy" };
 
 export default function Page() {
   return (
-    <LegalPage title="Refund Policy" intro="Our courses are digital and become available the moment you pay, so refunds work a little differently from physical goods. Here is exactly when we refund.">
+    <LegalPage title="Refund Policy" intro={`Refunds are handled by ${COMPANY_NAME}, the company that runs Learn Stark AI Video Academy. Our courses are digital and become available the moment you pay, so refunds work a little differently from physical goods. Here is exactly when we refund.`}>
       <h2>1. 7-day unused refund</h2>
       <p>You can ask for a full refund within <strong>7 days of your payment</strong> if you have not started using what you bought. That means:</p>
       <ul>
