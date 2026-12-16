@@ -8,6 +8,7 @@ import Icon from "@/components/Icon";
 import CoursePlayer from "@/components/CoursePlayer";
 import MotionThumb from "@/components/MotionThumb";
 import { useLive } from "@/lib/live";
+import QuickBuy from "@/components/QuickBuy";
 import SupportCard from "@/components/SupportCard";
 import { naira, fmtDate, daysLeft, isLifetime, thumbUrl, safeName, downloadPrivate, FALLBACK_THUMBS, titleCase, fmtTotal, LIFETIME_DAYS } from "@/lib/academy";
 import "./dashboard.css";
@@ -55,6 +56,7 @@ export default function Dashboard() {
   const [readyIds, setReadyIds] = useState(new Set());
   const [packageLinks, setPackageLinks] = useState([]);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [quick, setQuick] = useState(null); // course whose quick-look is open
   const [now, setNow] = useState(() => Date.now());
   const [query, setQuery] = useState("");
   const [bellOpen, setBellOpen] = useState(false);
@@ -316,10 +318,9 @@ export default function Dashboard() {
     .slice(0, 3);
 
   // one button for every storefront card: only plans with real video behind them can be bought
-  const buyButton = (o) =>
-    readyIds.has(o.id)
-      ? <Link href={`/checkout?kind=package&id=${o.id}`} className="dx-solid-btn" onClick={(e) => e.stopPropagation()}>Unlock Course →</Link>
-      : <span className="dx-solid-btn dx-off" aria-disabled="true">Not on sale yet</span>;
+  const buyButton = (o, c) => (
+    <button type="button" className="dx-solid-btn" onClick={(e) => { e.stopPropagation(); setQuick(c); }}>Unlock Course →</button>
+  );
 
   const Empty = (
     <>
@@ -347,7 +348,7 @@ export default function Dashboard() {
               const total = ls.reduce((s, l) => s + (l.duration_seconds || 0), 0);
               const img = thumbUrl(supabase, c.thumbnail_path) || FALLBACK_THUMBS[c.slug];
               return (
-                <article className="dx-store-card clickable" key={c.id} onClick={() => router.push(`/courses/${c.slug}`)}>
+                <article className="dx-store-card clickable" key={c.id} onClick={() => setQuick(c)}>
                   <div className="dx-store-img">
                     {img ? <MotionThumb src={img} alt={c.title} shape="wide" /> : <div className="dx-course-ph"><Icon name="play" size={30} /></div>}
                     {c.level && <span className="dx-level">{c.level}</span>}
@@ -364,7 +365,7 @@ export default function Dashboard() {
                         <strong>{naira(o.price_ngn)}</strong>
                         <small>{o.title} · {o.viewing_days ? `${o.viewing_days} viewing days` : o.access_days >= LIFETIME_DAYS ? "lifetime" : `${o.access_days}-day access`}</small>
                       </div>
-                      {buyButton(o)}
+                      {buyButton(o, c)}
                     </div>
                   </div>
                 </article>
@@ -376,7 +377,7 @@ export default function Dashboard() {
             const c = bundleCourse; const o = offers[c.id];
             const img = thumbUrl(supabase, c.thumbnail_path) || FALLBACK_THUMBS[c.slug];
             return (
-              <article className="dx-store-wide clickable" onClick={() => router.push(`/courses/${c.slug}`)}>
+              <article className="dx-store-wide clickable" onClick={() => setQuick(c)}>
                 <div className="dx-store-wide-img">
                   {img && <MotionThumb src={img} alt={c.title} shape="wide" />}
                   <span className="dx-level best">Best value</span>
@@ -389,7 +390,7 @@ export default function Dashboard() {
                       <strong>{naira(o.price_ngn)}</strong>
                       <small>{o.title} · {o.viewing_days ? `${o.viewing_days} viewing days` : o.access_days >= LIFETIME_DAYS ? "lifetime access" : `${o.access_days}-day access`}</small>
                     </div>
-                    {buyButton(o)}
+                    {buyButton(o, c)}
                   </div>
                 </div>
               </article>
@@ -402,6 +403,11 @@ export default function Dashboard() {
 
   return (
     <div className="dx">
+      {quick && (() => {
+        const o = offers[quick.id];
+        const names = o ? (o.scope === "all" ? courses : courses.filter((x) => packageLinks.some((l) => l.package_id === o.id && l.course_id === x.id))).map((x) => x.title) : [];
+        return <QuickBuy supabase={supabase} course={quick} offer={o} ready={!!o && readyIds.has(o.id)} img={thumbUrl(supabase, quick.thumbnail_path) || FALLBACK_THUMBS[quick.slug]} lessons={lessonsByCourse[quick.id] || []} planCourses={names} onClose={() => setQuick(null)} />;
+      })()}
       <aside className={sidebarOpen ? "dx-sidebar open" : "dx-sidebar"}>
         <Link href="/dashboard" className="brand dx-sbrand">
           <span className="brand-icon">▶</span>
@@ -535,7 +541,7 @@ export default function Dashboard() {
                   const isBundle = c.slug === "complete-ai-video-bundle";
                   const status = !a ? "NOT UNLOCKED" : a.active ? (isLifetime(a.expiresAt) ? "YOURS · LIFETIME ACCESS" : (a.viewing ? `YOURS · ${a.viewing.allowed - a.viewing.used} VIEWING DAY${a.viewing.allowed - a.viewing.used === 1 ? "" : "S"} LEFT` : `YOURS · ${daysLeft(a.expiresAt)} DAYS LEFT`)) : (a.reason === "used" ? "VIEWING DAYS USED" : "ACCESS ENDED");
                   return (
-                    <article className="dx-course clickable" key={c.id} onClick={() => (a ? openCourse(c.id) : router.push(`/courses/${c.slug}`))}>
+                    <article className="dx-course clickable" key={c.id} onClick={() => (a ? openCourse(c.id) : setQuick(c))}>
                       <div className="dx-course-imgwrap">
                         {img ? <MotionThumb src={img} alt={c.title} shape="wide" /> : <div className="dx-course-ph"><Icon name="play" size={30} /></div>}
                         {c.level && <span className="dx-level">{c.level}</span>}
@@ -558,9 +564,7 @@ export default function Dashboard() {
                         ) : a ? (
                           <Link className="dx-solid-btn" href={`/checkout?kind=course&id=${c.id}`} onClick={(e) => e.stopPropagation()}>Renew access — {naira(c.price_ngn)}</Link>
                         ) : (
-                          offer && readyIds.has(offer.id)
-                            ? <Link className="dx-solid-btn" href={`/checkout?kind=package&id=${offer.id}`} onClick={(e) => e.stopPropagation()}>{isBundle ? "Get Bundle" : "Unlock Course"} →</Link>
-                            : <Link className="dx-solid-btn" href={`/courses/${c.slug}`} onClick={(e) => e.stopPropagation()}>{isBundle ? "Get Bundle" : "Unlock Course"} →</Link>
+                          <button type="button" className="dx-solid-btn" onClick={(e) => { e.stopPropagation(); setQuick(c); }}>{isBundle ? "Get Bundle" : "Unlock Course"} →</button>
                         )}
                       </div>
                     </article>
