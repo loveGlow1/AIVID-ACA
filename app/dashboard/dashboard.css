@@ -348,3 +348,11 @@ a.dx-solid-btn, a.dx-outline-btn { text-decoration: none; }
 .sup-addr strong { font-size: 17px; word-break: break-all; }
 .sup-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .sup-tip { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+/* offline copy */
+.dx-offline{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:10px 0 0}
+.dx-offline small{color:var(--muted);font-size:13px}
+.dx-offline-ok{display:inline-flex;align-items:center;gap:6px;color:var(--green);font-size:14px;font-weight:600}
+.dx-offline-prog{display:flex;flex-direction:column;gap:6px;min-width:240px;font-size:14px;color:var(--muted)}
+.dx-offline-prog .dx-progress{display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.dx-offline-prog .dx-progress span{display:block;height:100%;background:var(--green);transition:width .2s}

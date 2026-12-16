@@ -30,3 +30,15 @@
 .adm-lessonlist button:disabled { opacity: .4; }
 .adm-lessonlist small { color: var(--muted); }
 @media (max-width: 760px) { .adm-grid { grid-template-columns: 1fr; } }
+
+/* lessons, plans and actions */
+.adm-lesson{align-items:flex-start;flex-wrap:wrap;gap:14px}
+.adm-lesson-main{flex:1 1 320px;min-width:0}
+.adm-lesson-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.adm-lesson-actions .adm-icon-btn:disabled{opacity:.3;cursor:default}
+.adm-replace{cursor:pointer}
+.adm-tiers{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.adm-tiers>span{font-size:12px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin-right:2px}
+.adm-tiers button{font:inherit;font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all .15s}
+.adm-tiers button:hover{border-color:rgba(142,240,138,.5);color:#fff}
+.adm-tiers button.on{background:rgba(142,240,138,.14);border-color:var(--green);color:var(--green);font-weight:600}

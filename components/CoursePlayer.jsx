@@ -5,6 +5,7 @@ import Link from "next/link";
 import Icon from "@/components/Icon";
 import { useLive } from "@/lib/live";
 import { useMemo } from "react";
+import { getOffline, removeOffline, listOffline, purgeOffline, saveOffline } from "@/lib/offline";
 import { naira, fmtDate, daysLeft, isLifetime, fmtDuration, fmtTotal, downloadPrivate, safeName } from "@/lib/academy";
 
 const TABS = [
@@ -67,6 +68,57 @@ export default function CoursePlayer({
 
   const lesson = lessons[Math.min(idx, Math.max(lessons.length - 1, 0))];
   const active = access?.active;
+
+  // lessons included in the student's plan (some lessons can be limited to higher plans)
+  const [openIds, setOpenIds] = useState(() => {
+    try { const c = JSON.parse(localStorage.getItem(`aa_open_${course.id}`) || "null"); return c ? new Set(c) : null; } catch { return null; }
+  });
+  const loadOpen = async () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
+    const { data, error } = await supabase.rpc("academy_open_lessons", { p_course: course.id });
+    if (error || !Array.isArray(data)) return;
+    setOpenIds(new Set(data));
+    try { localStorage.setItem(`aa_open_${course.id}`, JSON.stringify(data)); } catch {}
+  };
+  useEffect(() => { loadOpen(); /* eslint-disable-next-line */ }, [course.id, lessons.length, active]);
+  useLive(supabase, ["academy_lesson_packages", "academy_purchases"], loadOpen);
+  const isOpen = (l) => !openIds || openIds.has(l.id);
+  const tierLocked = !!lesson && !isOpen(lesson);
+
+  // offline copies saved on this device
+  const [offlineMap, setOfflineMap] = useState({});
+  const [saving, setSaving] = useState(null); // {id, pct}
+  const [offMsg, setOffMsg] = useState("");
+  const [online, setOnline] = useState(true);
+  const refreshOffline = async () => setOfflineMap(Object.fromEntries((await listOffline()).filter((r) => r.userId === user.id).map((r) => [r.lessonId, r.size])));
+  useEffect(() => {
+    setOnline(navigator.onLine);
+    const on = () => setOnline(true), off = () => setOnline(false);
+    window.addEventListener("online", on); window.addEventListener("offline", off);
+    // copies of other accounts, or of an expired window, are removed
+    purgeOffline(user.id, { [course.id]: access?.expiresAt }).then(refreshOffline);
+    // viewing days that were played offline are counted once we're back online
+    const flush = () => {
+      try {
+        const q = JSON.parse(localStorage.getItem("aa_pending_views") || "[]");
+        if (q.length && navigator.onLine) { localStorage.removeItem("aa_pending_views"); [...new Set(q)].forEach((cid) => supabase.rpc("academy_register_view", { p_course: cid }).then(() => {})); }
+      } catch {}
+    };
+    flush(); window.addEventListener("online", flush);
+    return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); window.removeEventListener("online", flush); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [course.id]);
+  const saveLesson = async () => {
+    setOffMsg("");
+    setSaving({ id: lesson.id, pct: 0 });
+    try {
+      await saveOffline(supabase, { lesson, userId: user.id, courseId: course.id, expiresAt: access?.expiresAt }, (pct) => setSaving({ id: lesson.id, pct }));
+      await refreshOffline();
+      setOffMsg("Saved. This lesson now plays without internet.");
+    } catch (e) { setOffMsg(e.message || "Could not save this lesson."); }
+    setSaving(null);
+  };
+  const dropLesson = async () => { await removeOffline(lesson.id); await refreshOffline(); setOffMsg("Removed from this device."); };
   const totalSeconds = lessons.reduce((s, l) => s + (l.duration_seconds || 0), 0);
   const myReview = reviews.find((r) => r.user_id === user.id);
   const others = allCourses.filter((c) => c.id !== course.id);
@@ -85,8 +137,23 @@ export default function CoursePlayer({
     setVideoError("");
     if (!lesson?.video_path) return setVideoState("idle");
     if (!active) return setVideoState("idle");
+    if (openIds && !openIds.has(lesson.id)) return setVideoState("idle");
     setVideoState("loading");
-    supabase.storage.from("academy-videos").createSignedUrl(lesson.video_path, 7200).then(({ data, error }) => {
+    let blobUrl = null;
+    (async () => {
+      // a copy saved on this device plays straight from it, no internet needed
+      const saved = await getOffline(lesson.id);
+      if (cancelled) return;
+      if (saved && saved.userId === user.id && saved.blob) {
+        blobUrl = URL.createObjectURL(saved.blob);
+        setVideoUrl(blobUrl);
+        return setVideoState("ready");
+      }
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        setVideoError("You're offline. Open this lesson once while online and tap “Save for offline” to watch it without internet.");
+        return setVideoState("error");
+      }
+      const { data, error } = await supabase.storage.from("academy-videos").createSignedUrl(lesson.video_path, 7200);
       if (cancelled) return;
       if (error || !data) {
         setVideoError("This video can't be played right now. Your access may have just ended.");
@@ -94,9 +161,9 @@ export default function CoursePlayer({
       }
       setVideoUrl(data.signedUrl);
       setVideoState("ready");
-    });
-    return () => { cancelled = true; };
-  }, [lesson?.id, lesson?.video_path, active, supabase]);
+    })();
+    return () => { cancelled = true; if (blobUrl) URL.revokeObjectURL(blobUrl); };
+  }, [lesson?.id, lesson?.video_path, active, openIds, supabase]);
 
   const loadSocial = async () => {
     const [{ data: s }, { data: r }] = await Promise.all([
@@ -244,6 +311,10 @@ export default function CoursePlayer({
                 onPlay={() => {
                   if (counted.current) return;
                   counted.current = true;
+                  if (!navigator.onLine) {
+                    try { const q = JSON.parse(localStorage.getItem("aa_pending_views") || "[]"); q.push(course.id); localStorage.setItem("aa_pending_views", JSON.stringify(q)); } catch {}
+                    return;
+                  }
                   supabase.rpc("academy_register_view", { p_course: course.id }).then(() => {});
                 }}
                 onPause={() => save(false)}
@@ -259,6 +330,14 @@ export default function CoursePlayer({
                 {access.viewing && <p className="dx-video-sub">A viewing day is only used when you press play, so nothing is used while you wait.</p>}
               </div>
             )}
+            {active && tierLocked && (
+              <div className="dx-lock">
+                <Icon name="lock" size={34} />
+                <h3>This lesson is in a higher plan</h3>
+                <p>Your current plan doesn't include this lesson. Upgrade to unlock it.</p>
+                <Link href="/plans" className="dx-solid-btn">See plans</Link>
+              </div>
+            )}
             {!active && (
               <div className="dx-lock">
                 <Icon name="lock" size={34} />
@@ -272,6 +351,24 @@ export default function CoursePlayer({
             )}
           </div>
           {lesson && <h2 className="dx-lesson-title-h">{idx + 1}. {lesson.title}</h2>}
+          {lesson?.video_path && active && !tierLocked && (
+            <div className="dx-offline">
+              {offlineMap[lesson.id] ? (
+                <>
+                  <span className="dx-offline-ok"><Icon name="check" size={14} /> Saved on this device · plays without internet ({(offlineMap[lesson.id] / 1048576).toFixed(0)} MB)</span>
+                  <button type="button" className="dx-outline-btn" onClick={dropLesson}>Remove</button>
+                </>
+              ) : saving?.id === lesson.id ? (
+                <span className="dx-offline-prog">Saving for offline… {Math.round(saving.pct * 100)}%<span className="dx-progress"><span style={{ width: `${saving.pct * 100}%` }} /></span></span>
+              ) : (
+                <button type="button" className="dx-outline-btn" disabled={!online} onClick={saveLesson}>
+                  <Icon name="download" size={16} /> Save for offline
+                </button>
+              )}
+              {!online && !offlineMap[lesson.id] && <small>Connect to the internet to save this lesson.</small>}
+              {offMsg && <small>{offMsg}</small>}
+            </div>
+          )}
         </div>
 
         <aside className="dx-contents">
@@ -282,9 +379,9 @@ export default function CoursePlayer({
           {lessons.length === 0 && <p className="dx-empty-note">Lessons will appear here once they are uploaded.</p>}
           {lessons.map((l, i) => (
             <button key={l.id} className={idx === i ? "dx-lesson active" : "dx-lesson"} onClick={() => pick(i)}>
-              <span className="dx-lesson-icon"><Icon name={active ? "play" : "lock"} size={12} fill={active && idx === i} /></span>
+              <span className="dx-lesson-icon"><Icon name={active && isOpen(l) ? "play" : "lock"} size={12} fill={active && isOpen(l) && idx === i} /></span>
               <span className="dx-lesson-title">{i + 1}. {l.title}</span>
-              <small>{fmtDuration(l.duration_seconds)}</small>
+              <small>{offlineMap[l.id] ? "Saved · " : ""}{fmtDuration(l.duration_seconds)}</small>
               {progress[l.id]?.completed && <span className="dx-done"><Icon name="check" size={12} /></span>}
             </button>
           ))}

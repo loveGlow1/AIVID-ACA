@@ -64,9 +64,23 @@ export default function Dashboard() {
   const [settingsMsg, setSettingsMsg] = useState("");
 
   const load = useCallback(async () => {
-    const { data: { user: u } } = await supabase.auth.getUser();
+    let { data: { user: u } } = await supabase.auth.getUser();
+    const offline = typeof navigator !== "undefined" && !navigator.onLine;
+    if (!u && offline) u = (await supabase.auth.getSession()).data.session?.user || null; // signed in on this device, no connection
     if (!u) return router.replace("/login");
     setUser(u);
+    if (offline) {
+      // no connection: show what was saved the last time the dashboard loaded, so saved lessons still play
+      try {
+        const snap = JSON.parse(localStorage.getItem("aa_snapshot") || "null");
+        if (snap && snap.userId === u.id) {
+          setCourses(snap.courses); setLessons(snap.lessons); setPurchases(snap.purchases); setProgress(snap.progress);
+          setOrders(snap.orders); setPackages(snap.packages); setPackageNames(Object.fromEntries(snap.packages.map((x) => [x.id, x.title])));
+          setViewDays(snap.viewDays); setCourseFiles(snap.courseFiles); setReadyIds(new Set(snap.ready)); setPackageLinks(snap.packageLinks);
+        }
+      } catch {}
+      return setLoading(false);
+    }
     const [c, l, p, pr, o, pk, pkc, vd, cf, rd] = await Promise.all([
       supabase.from("academy_courses").select("*").eq("published", true).order("created_at"),
       supabase.from("academy_lessons").select("*").order("position"),
@@ -92,13 +106,32 @@ export default function Dashboard() {
     setCourseFiles(cf.data || []);
     setReadyIds(new Set(rd.data || []));
     setPackageLinks(pkc.data || []);
+    if (!err) {
+      try {
+        localStorage.setItem("aa_snapshot", JSON.stringify({
+          userId: u.id, courses: c.data || [], lessons: l.data || [], purchases: p.data || [],
+          progress: Object.fromEntries((pr.data || []).map((r) => [r.lesson_id, r])), orders: o.data || [], packages: pk.data || [],
+          viewDays: vd.data || [], courseFiles: cf.data || [], ready: rd.data || [], packageLinks: pkc.data || []
+        }));
+      } catch {}
+    }
     setLoading(false);
   }, [supabase, router]);
 
   useEffect(() => { load(); }, [load]);
 
+  // keep the dashboard shell on this device so saved lessons can be opened with no connection
+  useEffect(() => {
+    if (!("serviceWorker" in navigator) || !navigator.onLine) return;
+    navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready).then(async () => {
+      const c = await caches.open("aivid-shell-v1");
+      const res = await fetch("/dashboard", { credentials: "include" });
+      if (res.ok && !res.redirected) await c.put("/dashboard", res);
+    }).catch(() => {});
+  }, []);
+
   // stay live: purchases, courses, lessons, progress, orders and plans refresh on their own
-  useLive(supabase, ["academy_purchases", "academy_courses", "academy_lessons", "academy_progress", "academy_orders", "academy_packages", "academy_view_days", "academy_course_files"], load);
+  useLive(supabase, ["academy_purchases", "academy_courses", "academy_lessons", "academy_progress", "academy_orders", "academy_packages", "academy_view_days", "academy_course_files", "academy_lesson_packages"], load);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30000); // re-check expiry every 30 s
     return () => clearInterval(id);

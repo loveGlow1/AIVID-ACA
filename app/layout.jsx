@@ -18,7 +18,7 @@ export default function RootLayout({ children }) {
     <html lang="en" className={`${body.variable} ${heading.variable} ${special.variable}`}>
       <head>
         {/* lets CSS hide not-yet-revealed elements only when JavaScript is running */}
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js');if('serviceWorker' in navigator&&location.pathname.indexOf('/dashboard')===0)window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})" }} />
       </head>
       <body>
         <CursorFx />

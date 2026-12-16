@@ -54,6 +54,8 @@ export default function Admin() {
   const [files, setFiles] = useState([]);
   const [watchId, setWatchId] = useState(null);
   const [watchUrl, setWatchUrl] = useState(null);
+  const [tiers, setTiers] = useState([]); // academy_lesson_packages rows
+  const [lTiers, setLTiers] = useState([]); // plans ticked for a new lesson (none = every plan)
   const [fileTitle, setFileTitle] = useState("");
   const [fileObj, setFileObj] = useState(null);
   const [upload, setUpload] = useState(null); // {label, pct}
@@ -66,17 +68,19 @@ export default function Admin() {
     if (!user) return router.replace("/login?next=/admin");
     const { data: admin } = await supabase.from("academy_admins").select("user_id").maybeSingle();
     if (!admin) return setState("denied");
-    const [c, l, pk, pc, o, cf] = await Promise.all([
+    const [c, l, pk, pc, o, cf, lt] = await Promise.all([
       supabase.from("academy_courses").select("*").order("created_at", { ascending: false }),
       supabase.from("academy_lessons").select("*").order("position"),
       supabase.from("academy_packages").select("*").order("created_at", { ascending: false }),
       supabase.from("academy_package_courses").select("*"),
       supabase.from("academy_orders").select("*").order("created_at", { ascending: false }).limit(25),
-      supabase.from("academy_course_files").select("*").order("position")
+      supabase.from("academy_course_files").select("*").order("position"),
+      supabase.from("academy_lesson_packages").select("*")
     ]);
     setCourses(c.data || []);
     setLessons(l.data || []);
     setFiles(cf.data || []);
+    setTiers(lt.data || []);
     setPackages(pk.data || []);
     setPkgCourses(pc.data || []);
     setOrders(o.data || []);
@@ -86,7 +90,7 @@ export default function Admin() {
   useEffect(() => { load(); }, [load]);
 
   // new payments, uploads and edits appear without refreshing
-  useLive(supabase, ["academy_orders", "academy_courses", "academy_lessons", "academy_packages", "academy_package_courses", "academy_course_files"], () => state === "ok" && load());
+  useLive(supabase, ["academy_orders", "academy_courses", "academy_lessons", "academy_packages", "academy_package_courses", "academy_course_files", "academy_lesson_packages"], () => state === "ok" && load());
 
   const open = courses.find((c) => c.id === openId);
   useEffect(() => {
@@ -101,6 +105,8 @@ export default function Admin() {
   }, [openId, courses.length]);
   const openLessons = lessons.filter((l) => l.course_id === openId);
   const openFiles = files.filter((f) => f.course_id === openId);
+  const coursePlans = packages.filter((pk) => pk.scope === "all" || pkgCourses.some((x) => x.package_id === pk.id && x.course_id === openId));
+  const tiersOf = (lessonId) => tiers.filter((t) => t.lesson_id === lessonId).map((t) => t.package_id);
   const watching = openLessons.find((l) => l.id === watchId) || openLessons.find((l) => l.video_path) || null;
   useEffect(() => {
     let off = false;
@@ -199,7 +205,11 @@ export default function Admin() {
         duration_seconds: duration, video_path: videoPath, pdf_path: pdfPath, is_preview: lPreview
       });
       if (error) throw error;
-      setLTitle(""); setLVideo(null); setLPdf(null);
+      if (lTiers.length) {
+        const { error: e3 } = await supabase.from("academy_lesson_packages").insert(lTiers.map((package_id) => ({ lesson_id: lessonId, package_id })));
+        if (e3) throw e3;
+      }
+      setLTitle(""); setLVideo(null); setLPdf(null); setLTiers([]);
       e.target.reset();
       setMsg("Lesson added.");
       await load();
@@ -207,6 +217,60 @@ export default function Admin() {
       setMsg(`Upload failed: ${err.message}. (Free Supabase plans limit each file to 50 MB.)`);
     }
     setUpload(null);
+  }
+
+  // plan chips: nothing ticked means the lesson is in every plan
+  async function toggleTier(l, pkgId) {
+    const cur = tiersOf(l.id);
+    if (cur.includes(pkgId)) {
+      const { error } = await supabase.from("academy_lesson_packages").delete().eq("lesson_id", l.id).eq("package_id", pkgId);
+      if (error) setMsg(error.message);
+    } else {
+      const { error } = await supabase.from("academy_lesson_packages").insert({ lesson_id: l.id, package_id: pkgId });
+      if (error) setMsg(error.message);
+    }
+    load();
+  }
+  async function allPlans(l) {
+    const { error } = await supabase.from("academy_lesson_packages").delete().eq("lesson_id", l.id);
+    setMsg(error ? error.message : `“${l.title}” is now in every plan.`);
+    load();
+  }
+  async function move(l, dir) {
+    const list = openLessons;
+    const i = list.findIndex((x) => x.id === l.id);
+    const o = list[i + dir];
+    if (!o) return;
+    const [a, b] = await Promise.all([
+      supabase.from("academy_lessons").update({ position: o.position }).eq("id", l.id),
+      supabase.from("academy_lessons").update({ position: l.position }).eq("id", o.id)
+    ]);
+    if (a.error || b.error) setMsg((a.error || b.error).message);
+    load();
+  }
+  async function replaceVideo(l, file) {
+    if (!file) return;
+    if (file.size > 50 * 1048576 && !confirm(`This video is ${(file.size / 1048576).toFixed(0)} MB. The Free Supabase plan only accepts files up to 50 MB. Try anyway?`)) return;
+    setMsg("");
+    try {
+      setUpload({ label: "Reading video…", pct: 0 });
+      const duration = await readVideoDuration(file);
+      const path = `${l.course_id}/${l.id}/${Date.now()}-${safeName(file.name)}`;
+      await uploadWithProgress(supabase, "academy-videos", path, file, (p) => setUpload({ label: `Uploading ${file.name}`, pct: p }));
+      const { error } = await supabase.from("academy_lessons").update({ video_path: path, duration_seconds: duration }).eq("id", l.id);
+      if (error) throw error;
+      if (l.video_path) await supabase.storage.from("academy-videos").remove([l.video_path]);
+      setMsg(`Video replaced for “${l.title}”.`);
+      await load();
+    } catch (err) { setMsg(`Upload failed: ${err.message}`); }
+    setUpload(null);
+  }
+  async function removeVideoOnly(l) {
+    if (!l.video_path || !confirm(`Delete the video from “${l.title}”? The lesson stays so you can upload a new one.`)) return;
+    await supabase.storage.from("academy-videos").remove([l.video_path]);
+    const { error } = await supabase.from("academy_lessons").update({ video_path: null, duration_seconds: null }).eq("id", l.id);
+    setMsg(error ? error.message : "Video deleted.");
+    load();
   }
 
   async function togglePreview(l) {
@@ -482,22 +546,44 @@ export default function Admin() {
           <h3 className="adm-sub">Lessons</h3>
           {openLessons.length === 0 && <p className="muted">No lessons yet.</p>}
           <div className="dx-file-list">
-            {openLessons.map((l, i) => (
-              <div className="dx-file" key={l.id}>
-                <div>
+            {openLessons.map((l, i) => {
+              const t = tiersOf(l.id);
+              return (
+              <div className="dx-file adm-lesson" key={l.id}>
+                <div className="adm-lesson-main">
                   <h3>{i + 1}. {l.title}</h3>
                   <p>{fmtDuration(l.duration_seconds)} · {l.video_path ? "video ✓" : "no video"} · {l.pdf_path ? "PDF ✓" : "no PDF"}</p>
+                  <div className="adm-tiers" role="group" aria-label={`Plans that include ${l.title}`}>
+                    <span>Shown in:</span>
+                    <button type="button" className={t.length === 0 ? "on" : ""} onClick={() => allPlans(l)}>All plans</button>
+                    {coursePlans.map((pk) => (
+                      <button type="button" key={pk.id} className={t.includes(pk.id) ? "on" : ""} onClick={() => toggleTier(l, pk.id)}>{pk.title}</button>
+                    ))}
+                  </div>
                 </div>
-                <button className={l.is_preview ? "dx-solid-btn" : "dx-outline-btn"} onClick={() => togglePreview(l)}>{l.is_preview ? "Free preview ✓" : "Make free preview"}</button>
-                <button className="adm-icon-btn" onClick={() => removeLesson(l)} aria-label="Delete lesson"><Icon name="trash" size={18} /></button>
+                <div className="adm-lesson-actions">
+                  <button className="adm-icon-btn" onClick={() => move(l, -1)} disabled={i === 0} aria-label="Move up">↑</button>
+                  <button className="adm-icon-btn" onClick={() => move(l, 1)} disabled={i === openLessons.length - 1} aria-label="Move down">↓</button>
+                  <label className="dx-outline-btn adm-replace">{l.video_path ? "Replace video" : "Add video"}<input type="file" accept="video/*" hidden onChange={(e) => { replaceVideo(l, e.target.files[0]); e.target.value = ""; }} /></label>
+                  {l.video_path && <button className="dx-outline-btn" onClick={() => removeVideoOnly(l)}>Delete video</button>}
+                  <button className={l.is_preview ? "dx-solid-btn" : "dx-outline-btn"} onClick={() => togglePreview(l)}>{l.is_preview ? "Free preview ✓" : "Make free preview"}</button>
+                  <button className="adm-icon-btn" onClick={() => removeLesson(l)} aria-label="Delete lesson"><Icon name="trash" size={18} /></button>
+                </div>
               </div>
-            ))}
+            );})}
           </div>
 
           <h3 className="adm-sub">Add a lesson</h3>
           <form onSubmit={addLesson} className="adm-form">
             <label>Lesson title<input value={lTitle} onChange={(e) => setLTitle(e.target.value)} required /></label>
             <label className="adm-check"><input type="checkbox" checked={lPreview} onChange={(e) => setLPreview(e.target.checked)} /> Free preview: anyone can watch this lesson before paying (use it for Lesson 1)</label>
+            <div className="adm-tiers" role="group" aria-label="Plans that include this lesson">
+              <span>Shown in:</span>
+              <button type="button" className={lTiers.length === 0 ? "on" : ""} onClick={() => setLTiers([])}>All plans</button>
+              {coursePlans.map((pk) => (
+                <button type="button" key={pk.id} className={lTiers.includes(pk.id) ? "on" : ""} onClick={() => setLTiers((c) => c.includes(pk.id) ? c.filter((x) => x !== pk.id) : [...c, pk.id])}>{pk.title}</button>
+              ))}
+            </div>
             <div className="adm-row">
               <label>Video (MP4 recommended)<input type="file" accept="video/*" onChange={(e) => setLVideo(e.target.files[0] || null)} required /></label>
               <label>PDF guide (optional)<input type="file" accept="application/pdf" onChange={(e) => setLPdf(e.target.files[0] || null)} /></label>
