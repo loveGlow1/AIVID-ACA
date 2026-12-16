@@ -327,15 +327,21 @@ export default function Dashboard() {
 
   const Empty = (
     <>
-      <section className="dx-empty-card">
-        <span className="dx-empty-icon"><Icon name="play" size={26} fill /></span>
+      <section className="dx-empty-card dx-empty-hero">
+        <div className="dx-stack" aria-hidden="true">
+          <div className="dx-stack-card left"><img src={FALLBACK_THUMBS["ai-movie-starter"]} alt="" /><i /></div>
+          <div className="dx-stack-card right"><img src={FALLBACK_THUMBS["complete-ai-video-bundle"]} alt="" /><i /></div>
+          <div className="dx-stack-card mid"><img src={FALLBACK_THUMBS["ai-video-discovery"]} alt="" /><span className="dx-stack-mini"><Icon name="play" size={14} fill /></span><i /></div>
+          <span className="dx-stack-play"><Icon name="play" size={34} fill /></span>
+        </div>
         <h2>No courses yet</h2>
         <p>
           {courses.length === 0
             ? "Courses haven't been published yet. Check back soon."
-            : "Choose a plan below and your courses appear here. Each plan gives access for a set time (a few viewing days, 31 days or lifetime), shown on every course."}
+            : "Your learning dashboard is empty. Choose a course or plan below to start streaming right away. Every course shows exactly how long your access lasts, plus its prompt guides and downloads."}
         </p>
-        <Link href="/plans" className="dx-solid-btn">Compare all plans →</Link>
+        <Link href="/plans" className="dx-empty-cta">Compare all plans →</Link>
+        <button type="button" className="dx-empty-link" onClick={() => go("Featured Courses")}>or browse Featured Courses →</button>
       </section>
 
       {(recommended.length > 0 || showBundle) && (
