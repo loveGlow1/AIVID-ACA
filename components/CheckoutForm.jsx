@@ -119,7 +119,7 @@ export default function CheckoutForm() {
         )}
         <p className="auth-switch">Already a student? <Link href={`/login?next=${encodeURIComponent(nextHere)}`}>Sign in</Link></p>
       </div>
-      <p className="auth-fine">Secure payment by Paystack. Cards, bank transfer and USSD supported.</p>
+      <p className="auth-fine">Secure payment by Paystack. Cards, bank transfer and USSD supported. By paying you agree to our <Link href="/terms">Terms</Link>, <Link href="/privacy">Privacy Policy</Link> and <Link href="/refunds">Refund Policy</Link>.</p>
     </main>
   );
 }

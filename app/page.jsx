@@ -204,8 +204,9 @@ export default async function Home() {
             <h4>Support</h4>
             <a href="#footer">FAQs</a>
             <a href={supportMailto({ subject: "Learn Stark AI Video Academy enquiry" })}>Contact Us</a>
-            <a href="#footer">Terms of Service</a>
-            <a href="#footer">Privacy Policy</a>
+            <Link href="/terms">Terms of Service</Link>
+            <Link href="/privacy">Privacy Policy</Link>
+            <Link href="/refunds">Refund Policy</Link>
           </div>
           <div>
             <h4>Get latest tutorials &amp; updates</h4>
