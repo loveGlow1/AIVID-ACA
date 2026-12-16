@@ -2,9 +2,10 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "@/components/Icon";
-import { fmtDuration, fmtTotal, safeName, uploadWithProgress, readVideoDuration, MAX_VIDEO_MINUTES, MAX_VIDEO_SECONDS } from "@/lib/academy";
+import { fmtDuration, fmtTotal, safeName, uploadWithProgress, readVideoDuration, readVideoInfo, MAX_VIDEO_MINUTES, MAX_VIDEO_SECONDS } from "@/lib/academy";
 
 const MB = 1048576;
+const MAX_QUEUE = 5; // videos that can wait in the upload queue at once
 const prettyTitle = (name) => name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().replace(/^\w/, (c) => c.toUpperCase());
 const size = (b) => (b >= MB ? `${(b / MB).toFixed(0)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
@@ -142,7 +143,16 @@ export default function VideosTab({ ctx }) {
     if (vids.length < fileList.length) say("Some files were skipped because they aren't videos.", "error");
     // files picked together are put in tutorial order by their names (ep1, ep2, ep10…), and you can still reorder them
     vids.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
-    setQueue((q) => [...q, ...vids.map((file) => ({ key: crypto.randomUUID(), file, title: prettyTitle(file.name), status: "ready", pct: 0 }))]);
+    const room = MAX_QUEUE - queue.length;
+    if (vids.length > room) say(`The queue holds ${MAX_QUEUE} videos at a time. ${room > 0 ? `The first ${room} were added; ` : ""}upload these, then add the rest.`, "error");
+    const added = vids.slice(0, Math.max(room, 0)).map((file) => ({ key: crypto.randomUUID(), file, title: prettyTitle(file.name), status: "ready", pct: 0, info: null }));
+    setQueue((q) => [...q, ...added]);
+    // the system reads each video's length and size by itself, before anything is uploaded
+    added.forEach(async (it) => {
+      const info = await readVideoInfo(it.file);
+      if (info.duration > MAX_VIDEO_SECONDS) patchQ(it.key, { info, status: "invalid", error: `This video is ${Math.round(info.duration / 60)} minutes long. Videos can be up to ${MAX_VIDEO_MINUTES} minutes. Split it into two lessons` });
+      else patchQ(it.key, { info });
+    });
   }
   const moveQ = (key, dir) => setQueue((q) => {
     const i = q.findIndex((x) => x.key === key), j = i + dir;
@@ -161,7 +171,7 @@ export default function VideosTab({ ctx }) {
       patchQ(item.key, { status: "uploading", pct: 0, error: null });
       try {
         const id = crypto.randomUUID();
-        const duration = await readVideoDuration(item.file);
+        const duration = item.info?.duration ?? await readVideoDuration(item.file);
         if (duration > MAX_VIDEO_SECONDS) throw new Error(`This video is ${Math.round(duration / 60)} minutes long. Videos can be up to ${MAX_VIDEO_MINUTES} minutes. Split it into two lessons`);
         const path = `${courseId}/${id}/${safeName(item.file.name)}`;
         await uploadWithProgress(supabase, "academy-videos", path, item.file, (pct) => patchQ(item.key, { pct }));
@@ -363,19 +373,23 @@ export default function VideosTab({ ctx }) {
             >
               <Icon name="upload" size={28} />
               <strong>Drop videos here, or click to choose</strong>
-              <span>Up to {MAX_VIDEO_MINUTES} minutes per video. Pick several at once: they queue in tutorial order (by file name) and upload one after another. Reorder them below before you press Upload.</span>
+              <span>Up to {MAX_QUEUE} videos at a time, each up to {MAX_VIDEO_MINUTES} minutes. They queue in tutorial order (by file name) and upload one after another. Reorder them below before you press Upload.</span>
               <input type="file" accept="video/*" multiple hidden onChange={(e) => { addToQueue(e.target.files); e.target.value = ""; }} />
             </label>
 
-            {queue.length > 0 && (
+            {(
               <>
                 <ul className="adm-queue">
                   {queue.map((q, qi) => (
                     <li key={q.key} className={`q-${q.status}`}>
                       <span className="q-num" title="The lesson number this video will get">{cl.reduce((m, l) => Math.max(m, l.position || 0), 0) + qi + 1}</span>
                       <div className="q-main">
-                        <input value={q.title} disabled={q.status !== "ready" && q.status !== "error"} onChange={(e) => patchQ(q.key, { title: e.target.value })} aria-label="Lesson title" />
-                        <small>{q.file.name} · {size(q.file.size)}{q.file.size > 50 * MB && q.status === "ready" ? " · over 50 MB, may be refused on the Free plan" : ""}</small>
+                        <input value={q.title} disabled={q.status !== "ready" && q.status !== "error" && q.status !== "invalid"} onChange={(e) => patchQ(q.key, { title: e.target.value })} aria-label="Lesson title" />
+                        <small>
+                          {q.info ? (q.info.unreadable ? "Length unknown" : <b className={q.info.duration > MAX_VIDEO_SECONDS ? "q-bad" : "q-len"}>{fmtDuration(q.info.duration)}</b>) : "Reading…"}
+                          {q.info?.height ? ` · ${q.info.height}p` : ""} · {size(q.file.size)} · {q.file.name}
+                          {q.file.size > 50 * MB && (q.status === "ready" || q.status === "invalid") ? " · over 50 MB, may be refused on the Free plan" : ""}
+                        </small>
                         {q.status === "uploading" && <div className="dx-progress"><div style={{ width: `${q.pct * 100}%` }} /></div>}
                         {q.error && <small className="q-err">{q.error}.</small>}
                       </div>
@@ -384,8 +398,9 @@ export default function VideosTab({ ctx }) {
                         {q.status === "uploading" && `${Math.round(q.pct * 100)}%`}
                         {q.status === "done" && "✓ Added"}
                         {q.status === "error" && "Failed"}
+                        {q.status === "invalid" && "Too long"}
                       </span>
-                      {(q.status === "ready" || q.status === "error") && (
+                      {(q.status === "ready" || q.status === "error" || q.status === "invalid") && (
                         <span className="q-tools">
                           <button type="button" className="adm-act arrow" onClick={() => moveQ(q.key, -1)} disabled={qi === 0 || running.current} aria-label="Move earlier">↑</button>
                           <button type="button" className="adm-act arrow" onClick={() => moveQ(q.key, 1)} disabled={qi === queue.length - 1 || running.current} aria-label="Move later">↓</button>
@@ -394,7 +409,22 @@ export default function VideosTab({ ctx }) {
                       )}
                     </li>
                   ))}
+                  {Array.from({ length: Math.max(MAX_QUEUE - queue.length, 0) }).map((_, k) => (
+                    <li key={`slot${k}`} className="adm-slot-li">
+                      <label className="adm-slot">
+                        <span className="q-num">{cl.reduce((m, l) => Math.max(m, l.position || 0), 0) + queue.length + k + 1}</span>
+                        <span>Empty slot · click or drop a video</span>
+                        <input type="file" accept="video/*" multiple hidden onChange={(e) => { addToQueue(e.target.files); e.target.value = ""; }} />
+                      </label>
+                    </li>
+                  ))}
                 </ul>
+                {queue.length > 0 && (() => {
+                  const ok = queue.filter((x) => x.status === "ready" || x.status === "error");
+                  const secs = ok.reduce((t, x) => t + (x.info?.duration || 0), 0);
+                  const bytes = ok.reduce((t, x) => t + x.file.size, 0);
+                  return <p className="adm-qtotal">{ok.length} video{ok.length === 1 ? "" : "s"} ready · {secs ? fmtTotal(secs) : "length being read"} · {size(bytes)} in total</p>;
+                })()}
                 {!hasPreview && <label className="adm-check"><input type="checkbox" checked={firstPreview} onChange={(e) => setFirstPreview(e.target.checked)} /> Make the first video a free preview, so visitors can try the course before paying</label>}
                 <button type="button" className="dx-solid-btn adm-go" disabled={uploading || queued === 0} onClick={uploadAll}>
                   <Icon name="upload" size={16} /> {uploading ? "Uploading… keep this page open" : `Upload ${queued} video${queued === 1 ? "" : "s"}`}
