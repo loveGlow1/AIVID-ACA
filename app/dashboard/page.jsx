@@ -52,6 +52,7 @@ export default function Dashboard() {
   const [packages, setPackages] = useState([]);
   const [viewDays, setViewDays] = useState([]);
   const [courseFiles, setCourseFiles] = useState([]);
+  const [readyIds, setReadyIds] = useState(new Set());
   const [packageLinks, setPackageLinks] = useState([]);
   const [profileOpen, setProfileOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -66,7 +67,7 @@ export default function Dashboard() {
     const { data: { user: u } } = await supabase.auth.getUser();
     if (!u) return router.replace("/login");
     setUser(u);
-    const [c, l, p, pr, o, pk, pkc, vd, cf] = await Promise.all([
+    const [c, l, p, pr, o, pk, pkc, vd, cf, rd] = await Promise.all([
       supabase.from("academy_courses").select("*").eq("published", true).order("created_at"),
       supabase.from("academy_lessons").select("*").order("position"),
       supabase.from("academy_purchases").select("*").order("purchased_at", { ascending: false }),
@@ -75,7 +76,8 @@ export default function Dashboard() {
       supabase.from("academy_packages").select("id,title,price_ngn,access_days,viewing_days,scope").eq("published", true),
       supabase.from("academy_package_courses").select("package_id,course_id"),
       supabase.from("academy_view_days").select("*"),
-      supabase.from("academy_course_files").select("*").order("position")
+      supabase.from("academy_course_files").select("*").order("position"),
+      supabase.rpc("academy_ready_packages")
     ]);
     const err = c.error || l.error || p.error || pr.error;
     if (err) setLoadError(err.message);
@@ -88,6 +90,7 @@ export default function Dashboard() {
     setPackages(pk.data || []);
     setViewDays(vd.data || []);
     setCourseFiles(cf.data || []);
+    setReadyIds(new Set(rd.data || []));
     setPackageLinks(pkc.data || []);
     setLoading(false);
   }, [supabase, router]);
@@ -266,10 +269,18 @@ export default function Dashboard() {
   };
 
   // recommended courses the student can buy straight from the empty screen
+  const bundleCourse = courses.find((c) => c.slug === "complete-ai-video-bundle");
+  const showBundle = bundleCourse && offers[bundleCourse.id] && !accessByCourse[bundleCourse.id];
   const recommended = courses
-    .filter((c) => offers[c.id] && !accessByCourse[c.id])
+    .filter((c) => c.id !== bundleCourse?.id && offers[c.id] && !accessByCourse[c.id])
     .sort((x, y) => offers[x.id].price_ngn - offers[y.id].price_ngn)
     .slice(0, 3);
+
+  // one button for every storefront card: only plans with real video behind them can be bought
+  const buyButton = (o) =>
+    readyIds.has(o.id)
+      ? <Link href={`/checkout?kind=package&id=${o.id}`} className="dx-solid-btn" onClick={(e) => e.stopPropagation()}>Enrol Now</Link>
+      : <span className="dx-solid-btn dx-off" aria-disabled="true">Not on sale yet</span>;
 
   const Empty = (
     <>
@@ -284,7 +295,7 @@ export default function Dashboard() {
         <Link href="/plans" className="dx-solid-btn">Compare all plans →</Link>
       </section>
 
-      {recommended.length > 0 && (
+      {(recommended.length > 0 || showBundle) && (
         <section className="dx-store">
           <div className="dx-store-head">
             <h2>Recommended courses</h2>
@@ -314,13 +325,37 @@ export default function Dashboard() {
                         <strong>{naira(o.price_ngn)}</strong>
                         <small>{o.title} · {o.viewing_days ? `${o.viewing_days} viewing days` : o.access_days >= LIFETIME_DAYS ? "lifetime" : `${o.access_days}-day access`}</small>
                       </div>
-                      <Link href={`/checkout?kind=package&id=${o.id}`} className="dx-solid-btn" onClick={(e) => e.stopPropagation()}>Enrol Now</Link>
+                      {buyButton(o)}
                     </div>
                   </div>
                 </article>
               );
             })}
           </div>
+
+          {showBundle && (() => {
+            const c = bundleCourse; const o = offers[c.id];
+            const img = thumbUrl(supabase, c.thumbnail_path) || FALLBACK_THUMBS[c.slug];
+            return (
+              <article className="dx-store-wide clickable" onClick={() => router.push(`/courses/${c.slug}`)}>
+                <div className="dx-store-wide-img">
+                  {img && <MotionThumb src={img} alt={c.title} shape="wide" />}
+                  <span className="dx-level best">Best value</span>
+                </div>
+                <div className="dx-store-wide-body">
+                  <h3>{c.title}</h3>
+                  <p>Every course in one plan, with bonuses and lifetime access. The easiest way to get everything.</p>
+                  <div className="dx-store-buy">
+                    <div>
+                      <strong>{naira(o.price_ngn)}</strong>
+                      <small>{o.title} · {o.viewing_days ? `${o.viewing_days} viewing days` : o.access_days >= LIFETIME_DAYS ? "lifetime access" : `${o.access_days}-day access`}</small>
+                    </div>
+                    {buyButton(o)}
+                  </div>
+                </div>
+              </article>
+            );
+          })()}
         </section>
       )}
     </>
