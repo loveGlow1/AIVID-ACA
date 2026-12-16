@@ -81,7 +81,7 @@ export default function CheckoutForm() {
         <div className="co-item">
           <div>
             <strong>{item.title}</strong>
-            <small>{item.viewing_days ? `${item.viewing_days} viewing days · ${item.access_days}-day window` : item.access_days >= LIFETIME_DAYS ? "Lifetime access" : `${item.access_days}-day pass`}{kind === "package" ? " · plan" : ""}</small>
+            <small>{item.viewing_days ? `${item.viewing_days} viewing days · ${item.access_days}-day window` : item.access_days >= LIFETIME_DAYS ? "Lifetime access" : `${item.access_days}-day access`}{kind === "package" ? " · plan" : ""}</small>
           </div>
           <span className="co-price">{naira(item.price_ngn)}</span>
         </div>

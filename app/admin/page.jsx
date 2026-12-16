@@ -50,6 +50,10 @@ export default function Admin() {
   const [lTitle, setLTitle] = useState("");
   const [lVideo, setLVideo] = useState(null);
   const [lPdf, setLPdf] = useState(null);
+  const [lPreview, setLPreview] = useState(false);
+  const [files, setFiles] = useState([]);
+  const [fileTitle, setFileTitle] = useState("");
+  const [fileObj, setFileObj] = useState(null);
   const [upload, setUpload] = useState(null); // {label, pct}
 
   // grant access
@@ -60,15 +64,17 @@ export default function Admin() {
     if (!user) return router.replace("/login?next=/admin");
     const { data: admin } = await supabase.from("academy_admins").select("user_id").maybeSingle();
     if (!admin) return setState("denied");
-    const [c, l, pk, pc, o] = await Promise.all([
+    const [c, l, pk, pc, o, cf] = await Promise.all([
       supabase.from("academy_courses").select("*").order("created_at", { ascending: false }),
       supabase.from("academy_lessons").select("*").order("position"),
       supabase.from("academy_packages").select("*").order("created_at", { ascending: false }),
       supabase.from("academy_package_courses").select("*"),
-      supabase.from("academy_orders").select("*").order("created_at", { ascending: false }).limit(25)
+      supabase.from("academy_orders").select("*").order("created_at", { ascending: false }).limit(25),
+      supabase.from("academy_course_files").select("*").order("position")
     ]);
     setCourses(c.data || []);
     setLessons(l.data || []);
+    setFiles(cf.data || []);
     setPackages(pk.data || []);
     setPkgCourses(pc.data || []);
     setOrders(o.data || []);
@@ -78,7 +84,7 @@ export default function Admin() {
   useEffect(() => { load(); }, [load]);
 
   // new payments, uploads and edits appear without refreshing
-  useLive(supabase, ["academy_orders", "academy_courses", "academy_lessons", "academy_packages", "academy_package_courses"], () => state === "ok" && load());
+  useLive(supabase, ["academy_orders", "academy_courses", "academy_lessons", "academy_packages", "academy_package_courses", "academy_course_files"], () => state === "ok" && load());
 
   const open = courses.find((c) => c.id === openId);
   useEffect(() => {
@@ -92,6 +98,9 @@ export default function Admin() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openId, courses.length]);
   const openLessons = lessons.filter((l) => l.course_id === openId);
+  const openFiles = files.filter((f) => f.course_id === openId);
+  // tick "free preview" by default for the very first lesson of a course
+  useEffect(() => { setLPreview(openLessons.length === 0); }, [openId, openLessons.length]);
 
   async function createCourse(e) {
     e.preventDefault();
@@ -176,7 +185,7 @@ export default function Admin() {
       }
       const { error } = await supabase.from("academy_lessons").insert({
         id: lessonId, course_id: openId, position: openLessons.length + 1, title: lTitle.trim(),
-        duration_seconds: duration, video_path: videoPath, pdf_path: pdfPath
+        duration_seconds: duration, video_path: videoPath, pdf_path: pdfPath, is_preview: lPreview
       });
       if (error) throw error;
       setLTitle(""); setLVideo(null); setLPdf(null);
@@ -187,6 +196,42 @@ export default function Admin() {
       setMsg(`Upload failed: ${err.message}. (Free Supabase plans limit each file to 50 MB.)`);
     }
     setUpload(null);
+  }
+
+  async function togglePreview(l) {
+    const { error } = await supabase.from("academy_lessons").update({ is_preview: !l.is_preview }).eq("id", l.id);
+    setMsg(error ? error.message : l.is_preview ? "Lesson is no longer a free preview." : "Lesson is now a free preview.");
+    load();
+  }
+
+  async function addFile(e) {
+    e.preventDefault();
+    setMsg("");
+    if (!fileObj) return setMsg("Choose a file.");
+    const id = crypto.randomUUID();
+    try {
+      const path = `${openId}/files/${id}/${safeName(fileObj.name)}`;
+      setUpload({ label: `Uploading ${fileObj.name}`, pct: 0 });
+      await uploadWithProgress(supabase, "academy-files", path, fileObj, (p) => setUpload({ label: `Uploading ${fileObj.name}`, pct: p }));
+      const { error } = await supabase.from("academy_course_files").insert({
+        id, course_id: openId, title: (fileTitle.trim() || fileObj.name.replace(/\.[^.]+$/, "")), file_path: path, size_bytes: fileObj.size, position: openFiles.length + 1
+      });
+      if (error) throw error;
+      setFileTitle(""); setFileObj(null); e.target.reset();
+      setMsg("File added to the course downloads.");
+      await load();
+    } catch (err) {
+      setMsg(`Upload failed: ${err.message}. (Free Supabase plans limit each file to 50 MB.)`);
+    }
+    setUpload(null);
+  }
+
+  async function removeFile(f) {
+    if (!confirm(`Delete "${f.title}"?`)) return;
+    await supabase.storage.from("academy-files").remove([f.file_path]);
+    const { error } = await supabase.from("academy_course_files").delete().eq("id", f.id);
+    setMsg(error ? error.message : "File deleted.");
+    load();
   }
 
   async function removeLesson(l) {
@@ -414,6 +459,7 @@ export default function Admin() {
                   <h3>{i + 1}. {l.title}</h3>
                   <p>{fmtDuration(l.duration_seconds)} · {l.video_path ? "video ✓" : "no video"} · {l.pdf_path ? "PDF ✓" : "no PDF"}</p>
                 </div>
+                <button className={l.is_preview ? "dx-solid-btn" : "dx-outline-btn"} onClick={() => togglePreview(l)}>{l.is_preview ? "Free preview ✓" : "Make free preview"}</button>
                 <button className="adm-icon-btn" onClick={() => removeLesson(l)} aria-label="Delete lesson"><Icon name="trash" size={18} /></button>
               </div>
             ))}
@@ -422,6 +468,7 @@ export default function Admin() {
           <h3 className="adm-sub">Add a lesson</h3>
           <form onSubmit={addLesson} className="adm-form">
             <label>Lesson title<input value={lTitle} onChange={(e) => setLTitle(e.target.value)} required /></label>
+            <label className="adm-check"><input type="checkbox" checked={lPreview} onChange={(e) => setLPreview(e.target.checked)} /> Free preview: anyone can watch this lesson before paying (use it for Lesson 1)</label>
             <div className="adm-row">
               <label>Video (MP4 recommended)<input type="file" accept="video/*" onChange={(e) => setLVideo(e.target.files[0] || null)} required /></label>
               <label>PDF guide (optional)<input type="file" accept="application/pdf" onChange={(e) => setLPdf(e.target.files[0] || null)} /></label>
@@ -434,6 +481,40 @@ export default function Admin() {
             )}
             <button className="dx-solid-btn" disabled={!!upload}><Icon name="upload" size={16} /> {upload ? "Uploading…" : "Upload lesson"}</button>
           </form>
+
+          <h3 className="adm-sub">Downloads for this course</h3>
+          <p className="muted">Prompt sheets, guides and assets. Students can download them while their access is active.</p>
+          <div className="dx-file-list">
+            {openFiles.length === 0 && <p className="muted">No files yet.</p>}
+            {openFiles.map((f) => (
+              <div className="dx-file" key={f.id}>
+                <div><h3>{f.title}</h3><p>{f.size_bytes ? `${(f.size_bytes / 1048576).toFixed(1)} MB` : ""}</p></div>
+                <button className="adm-icon-btn" onClick={() => removeFile(f)} aria-label="Delete file"><Icon name="trash" size={18} /></button>
+              </div>
+            ))}
+          </div>
+          <form onSubmit={addFile} className="adm-form">
+            <div className="adm-row">
+              <label>File name shown to students<input value={fileTitle} onChange={(e) => setFileTitle(e.target.value)} placeholder="Prompt cheat sheet" /></label>
+              <label>File (PDF, ZIP, image…)<input type="file" onChange={(e) => setFileObj(e.target.files[0] || null)} required /></label>
+            </div>
+            <button className="dx-solid-btn" disabled={!!upload}><Icon name="upload" size={16} /> Add file</button>
+          </form>
+
+          <h3 className="adm-sub">Launch checklist</h3>
+          <ul className="adm-check-list">
+            {[
+              [openLessons.filter((l) => l.video_path).length > 0, `${openLessons.filter((l) => l.video_path).length} lesson video${openLessons.filter((l) => l.video_path).length === 1 ? "" : "s"} uploaded`, "Upload at least one lesson video (plans stay off sale until a course has one)"],
+              [openLessons.some((l) => l.is_preview && l.video_path), "A free preview lesson is set", "Make Lesson 1 a free preview so visitors can try it"],
+              [openFiles.length > 0 || openLessons.some((l) => l.pdf_path), "Downloads added", "Add at least one downloadable file (optional but recommended)"],
+              [!!open.thumbnail_path || ["ai-video-discovery", "ai-movie-starter", "ai-video-mastery", "complete-ai-video-bundle"].includes(open.slug), "Thumbnail is set", "Add a thumbnail"],
+              [(open.outcomes || []).length > 0, "Learning outcomes are written", "Write what students will learn"],
+              [!!open.level || open.slug === "complete-ai-video-bundle", "Difficulty level is set", "Pick Beginner, Intermediate or Advanced"],
+              [!!open.published, "Course is published", "Publish the course"]
+            ].map(([ok, good, todo]) => (
+              <li key={good} className={ok ? "ok" : "todo"}>{ok ? "✓ " + good : "○ " + todo}</li>
+            ))}
+          </ul>
 
           <h3 className="adm-sub">Give a student access</h3>
           <p className="muted">Grants {open.access_days} days from now. Use this to test, or until payments are connected.</p>

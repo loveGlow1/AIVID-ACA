@@ -136,6 +136,7 @@ export default async function Home() {
               const tier = planCards.find((x) => x.name === course.tier);
               return (
               <article className="course-card" key={course.title} data-reveal style={{ "--d": `${i * 120}ms` }}>
+                <Link className="card-cover" href={slugs[course.title.toLowerCase()] ? `/courses/${slugs[course.title.toLowerCase()]}` : "#pricing"} aria-label={`Open ${course.title}`} tabIndex={-1} />
                 <div className="course-image">
                   <MotionThumb src={course.image} alt={course.title} shape="wide" delay={i * 2} />
                   <span className="course-tag"><TagIcon name={course.tagIcon} />{course.tag}</span>

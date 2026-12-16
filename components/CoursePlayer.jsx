@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Icon from "@/components/Icon";
 import { useLive } from "@/lib/live";
+import { useMemo } from "react";
 import { naira, fmtDate, daysLeft, isLifetime, fmtDuration, fmtTotal, downloadPrivate, safeName } from "@/lib/academy";
 
 const TABS = [
@@ -34,16 +35,23 @@ function Stars({ value, onPick, size = 18 }) {
 
 export default function CoursePlayer({
   supabase, user, displayName, course, lessons, access, progress, onProgress,
-  allCourses, purchasedCourses, onSelectCourse, onBrowse
+  allCourses, purchasedCourses, onSelectCourse, onBrowse, files = []
 }) {
   const videoRef = useRef(null);
   const lastSave = useRef(0);
   const counted = useRef(false);
   const autoplay = useRef(false);
 
+  // open on the lesson the student last watched (or the next one if they finished it); Lesson 1 for a new student
   const firstOpen = () => {
-    const i = lessons.findIndex((l) => !progress[l.id]?.completed);
-    return i === -1 ? 0 : i;
+    let best = -1;
+    lessons.forEach((l, i) => {
+      const r = progress[l.id];
+      if (r?.updated_at && (best === -1 || r.updated_at > progress[lessons[best].id].updated_at)) best = i;
+    });
+    if (best === -1) return 0;
+    if (progress[lessons[best].id].completed && best < lessons.length - 1) return best + 1;
+    return best;
   };
   const [idx, setIdx] = useState(firstOpen);
   const [tab, setTab] = useState("Overview");
@@ -161,6 +169,23 @@ export default function CoursePlayer({
   };
 
   const pdfLessons = lessons.filter((l) => l.pdf_path);
+  const allFiles = [
+    ...files.map((f) => ({ key: f.id, title: f.title, path: f.file_path, kind: "File" })),
+    ...pdfLessons.map((l) => ({ key: l.id, title: `${l.title} (PDF guide)`, path: l.pdf_path, kind: "PDF Document" }))
+  ];
+
+  // where the student stopped last, so Keep Learning can resume there
+  const last = useMemo(() => {
+    let best = null;
+    lessons.forEach((l, i) => {
+      const r = progress[l.id];
+      if (r?.updated_at && (!best || r.updated_at > best.at)) best = { at: r.updated_at, i, l, pos: r.position_seconds || 0, done: !!r.completed };
+    });
+    if (!best) return null;
+    if (best.done && best.i < lessons.length - 1) return { ...best, i: best.i + 1, l: lessons[best.i + 1], pos: 0, done: false, next: true };
+    return best;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lessons, progress]);
 
   return (
     <>
@@ -171,11 +196,11 @@ export default function CoursePlayer({
           </button>
           <h1>{course.title}</h1>
           <div className="dx-meta">
-            <span>
-              <span className="dx-star"><Icon name="star" size={16} fill /></span>
-              {stats?.review_count > 0 ? `${stats.avg_rating} (${stats.review_count} review${stats.review_count > 1 ? "s" : ""})` : "No reviews yet"}
-            </span>
-            <span><Icon name="users" size={16} /> {stats?.student_count ?? 0} student{stats?.student_count === 1 ? "" : "s"}</span>
+            {stats?.review_count > 0
+              ? <span><span className="dx-star"><Icon name="star" size={16} fill /></span> {stats.avg_rating} ({stats.review_count} review{stats.review_count > 1 ? "s" : ""})</span>
+              : <span className="dx-new">New Release</span>}
+            {(stats?.student_count ?? 0) >= 25 && <span><Icon name="users" size={16} /> {stats.student_count} students</span>}
+            {lessons.length > 0 && <span><Icon name="list" size={16} /> {lessons.length} lesson{lessons.length === 1 ? "" : "s"}</span>}
             {totalSeconds > 0 && <span><Icon name="clock" size={16} /> {fmtTotal(totalSeconds)}</span>}
             {purchasedCourses.length > 1 && (
               <select className="dx-course-select" value={course.id} onChange={(e) => onSelectCourse(e.target.value)} aria-label="Switch course">
@@ -230,7 +255,7 @@ export default function CoursePlayer({
             {videoState === "idle" && active && !lesson?.video_path && (
               <div className="dx-video-msg">
                 <Icon name="play" size={28} />
-                <p>{lessons.length === 0 ? "Lessons are being added to this course." : "This lesson's video is coming soon."}</p>
+                <p>{lessons.length === 0 ? "This course has no lessons yet." : "This lesson has no video yet."}</p>
                 {access.viewing && <p className="dx-video-sub">A viewing day is only used when you press play, so nothing is used while you wait.</p>}
               </div>
             )}
@@ -292,13 +317,13 @@ export default function CoursePlayer({
             <>
               <h2>Course Downloads</h2>
               {dlMsg && <p className="dx-err">{dlMsg}</p>}
-              {pdfLessons.length === 0 && !course.allow_download && <p className="muted">No downloadable files for this course yet.</p>}
+              {allFiles.length === 0 && !course.allow_download && <p className="muted">This course has no extra files.</p>}
               <div className="dx-file-list">
-                {pdfLessons.map((l) => (
-                  <div className="dx-file" key={l.id}>
+                {allFiles.map((f) => (
+                  <div className="dx-file" key={f.key}>
                     <span className="dx-file-icon"><Icon name="doc" size={20} /></span>
-                    <div><h3>{l.title} — PDF guide</h3><p>PDF Document</p></div>
-                    <button className="dx-outline-btn" disabled={!active} onClick={() => download("academy-files", l.pdf_path, safeName(`${l.title}.pdf`))}>
+                    <div><h3>{f.title}</h3><p>{f.kind}</p></div>
+                    <button className="dx-outline-btn" disabled={!active} onClick={() => download("academy-files", f.path, safeName(f.title.replace(/ \(PDF guide\)$/, "") + (f.path.match(/\.[a-z0-9]+$/i)?.[0] || ".pdf")))}>
                       <Icon name="download" size={16} /> Download
                     </button>
                   </div>
@@ -356,25 +381,40 @@ export default function CoursePlayer({
 
         <section className="dx-downloads">
           <h3><Icon name="download" size={20} /> Your Downloads</h3>
-          {course.allow_download ? (
-            <button className="dx-solid-btn" disabled={!active || !lesson?.video_path}
+          {allFiles.slice(0, 3).map((f) => (
+            <button key={f.key} className="dx-outline-btn full" disabled={!active}
+              onClick={() => download("academy-files", f.path, safeName(f.title.replace(/ \(PDF guide\)$/, "") + (f.path.match(/\.[a-z0-9]+$/i)?.[0] || ".pdf")))}>
+              <Icon name="doc" size={18} /> <span className="dx-btn-text">{f.title}</span>
+            </button>
+          ))}
+          {allFiles.length > 3 && <button type="button" className="auth-link" onClick={() => setTab("Downloads")}>See all {allFiles.length} files</button>}
+          {allFiles.length === 0 && <p className="dx-note">This course has no extra files.</p>}
+          {course.allow_download && lesson?.video_path && (
+            <button className="dx-solid-btn" disabled={!active}
               onClick={() => download("academy-videos", lesson.video_path, safeName(`${lesson.title}.mp4`))}>
               <Icon name="play" size={16} fill /> Download Video (MP4)
             </button>
-          ) : (
-            <p className="dx-note">Videos stream inside the player while your access is active.</p>
           )}
-          <button className="dx-outline-btn full" disabled={!active || !lesson?.pdf_path}
-            title={lesson?.pdf_path ? "" : "No PDF for this lesson"}
-            onClick={() => download("academy-files", lesson.pdf_path, safeName(`${lesson.title}.pdf`))}>
-            <Icon name="doc" size={18} /> Download PDF Guide
-          </button>
         </section>
 
         <section className="dx-keep">
           <h3>Keep Learning</h3>
-          <p>Explore more premium AI video tutorials today.</p>
-          <button type="button" className="dx-solid-btn" onClick={onBrowse}>Browse More Courses →</button>
+          {lessons.length === 0 ? (
+            <p>Lessons will appear here as soon as they are added.</p>
+          ) : last ? (
+            <>
+              <p>{last.next ? "Up next" : "Pick up where you left off"}: <strong>Lesson {last.i + 1}, {last.l.title}</strong>{!last.next && last.pos > 5 ? ` · ${fmtDuration(last.pos)} of ${fmtDuration(last.l.duration_seconds)}` : ""}</p>
+              <button type="button" className="dx-solid-btn" disabled={!active} onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); pick(last.i); }}>
+                {last.next ? "Start next lesson" : last.pos > 5 ? "Resume" : "Start lesson"} →
+              </button>
+            </>
+          ) : (
+            <>
+              <p>Start with <strong>Lesson 1, {lessons[0].title}</strong>.</p>
+              <button type="button" className="dx-solid-btn" disabled={!active} onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); pick(0); }}>Start learning →</button>
+            </>
+          )}
+          <button type="button" className="auth-link" onClick={onBrowse}>Browse more courses</button>
         </section>
       </div>
     </>

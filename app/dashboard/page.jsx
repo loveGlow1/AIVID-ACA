@@ -51,6 +51,7 @@ export default function Dashboard() {
   const [packageNames, setPackageNames] = useState({});
   const [packages, setPackages] = useState([]);
   const [viewDays, setViewDays] = useState([]);
+  const [courseFiles, setCourseFiles] = useState([]);
   const [packageLinks, setPackageLinks] = useState([]);
   const [profileOpen, setProfileOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -65,7 +66,7 @@ export default function Dashboard() {
     const { data: { user: u } } = await supabase.auth.getUser();
     if (!u) return router.replace("/login");
     setUser(u);
-    const [c, l, p, pr, o, pk, pkc, vd] = await Promise.all([
+    const [c, l, p, pr, o, pk, pkc, vd, cf] = await Promise.all([
       supabase.from("academy_courses").select("*").eq("published", true).order("created_at"),
       supabase.from("academy_lessons").select("*").order("position"),
       supabase.from("academy_purchases").select("*").order("purchased_at", { ascending: false }),
@@ -73,7 +74,8 @@ export default function Dashboard() {
       supabase.from("academy_orders").select("id,reference,kind,package_id,course_id,amount_ngn,status,paid_at").order("created_at", { ascending: false }),
       supabase.from("academy_packages").select("id,title,price_ngn,access_days,viewing_days,scope").eq("published", true),
       supabase.from("academy_package_courses").select("package_id,course_id"),
-      supabase.from("academy_view_days").select("*")
+      supabase.from("academy_view_days").select("*"),
+      supabase.from("academy_course_files").select("*").order("position")
     ]);
     const err = c.error || l.error || p.error || pr.error;
     if (err) setLoadError(err.message);
@@ -85,6 +87,7 @@ export default function Dashboard() {
     setPackageNames(Object.fromEntries((pk.data || []).map((x) => [x.id, x.title])));
     setPackages(pk.data || []);
     setViewDays(vd.data || []);
+    setCourseFiles(cf.data || []);
     setPackageLinks(pkc.data || []);
     setLoading(false);
   }, [supabase, router]);
@@ -92,7 +95,7 @@ export default function Dashboard() {
   useEffect(() => { load(); }, [load]);
 
   // stay live: purchases, courses, lessons, progress, orders and plans refresh on their own
-  useLive(supabase, ["academy_purchases", "academy_courses", "academy_lessons", "academy_progress", "academy_orders", "academy_packages", "academy_view_days"], load);
+  useLive(supabase, ["academy_purchases", "academy_courses", "academy_lessons", "academy_progress", "academy_orders", "academy_packages", "academy_view_days", "academy_course_files"], load);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30000); // re-check expiry every 30 s
     return () => clearInterval(id);
@@ -215,7 +218,7 @@ export default function Dashboard() {
     go("Dashboard");
   };
   const onProgress = (lessonId, patch) =>
-    setProgress((prev) => ({ ...prev, [lessonId]: { ...prev[lessonId], lesson_id: lessonId, ...patch } }));
+    setProgress((prev) => ({ ...prev, [lessonId]: { ...prev[lessonId], lesson_id: lessonId, updated_at: new Date().toISOString(), ...patch } }));
 
   async function saveName(e) {
     e.preventDefault();
@@ -294,7 +297,7 @@ export default function Dashboard() {
               const total = ls.reduce((s, l) => s + (l.duration_seconds || 0), 0);
               const img = thumbUrl(supabase, c.thumbnail_path) || FALLBACK_THUMBS[c.slug];
               return (
-                <article className="dx-store-card" key={c.id}>
+                <article className="dx-store-card clickable" key={c.id} onClick={() => router.push(`/courses/${c.slug}`)}>
                   <div className="dx-store-img">
                     {img ? <MotionThumb src={img} alt={c.title} shape="wide" /> : <div className="dx-course-ph"><Icon name="play" size={30} /></div>}
                     {c.level && <span className="dx-level">{c.level}</span>}
@@ -309,9 +312,9 @@ export default function Dashboard() {
                     <div className="dx-store-buy">
                       <div>
                         <strong>{naira(o.price_ngn)}</strong>
-                        <small>{o.title} · {o.viewing_days ? `${o.viewing_days} viewing days` : o.access_days >= LIFETIME_DAYS ? "lifetime" : `${o.access_days}-day pass`}</small>
+                        <small>{o.title} · {o.viewing_days ? `${o.viewing_days} viewing days` : o.access_days >= LIFETIME_DAYS ? "lifetime" : `${o.access_days}-day access`}</small>
                       </div>
-                      <Link href={`/checkout?kind=package&id=${o.id}`} className="dx-solid-btn">Enrol Now</Link>
+                      <Link href={`/checkout?kind=package&id=${o.id}`} className="dx-solid-btn" onClick={(e) => e.stopPropagation()}>Enrol Now</Link>
                     </div>
                   </div>
                 </article>
@@ -439,6 +442,7 @@ export default function Dashboard() {
                 purchasedCourses={purchasedCourses}
                 onSelectCourse={openCourse}
                 onBrowse={() => go("Featured Courses")}
+                files={courseFiles.filter((f) => f.course_id === selected.id)}
               />
             ) : Empty
           )}
@@ -455,7 +459,7 @@ export default function Dashboard() {
                   const img = thumbUrl(supabase, c.thumbnail_path) || FALLBACK_THUMBS[c.slug];
                   const status = !a ? "NOT ENROLLED" : a.active ? (isLifetime(a.expiresAt) ? "YOURS · LIFETIME ACCESS" : (a.viewing ? `YOURS · ${a.viewing.allowed - a.viewing.used} VIEWING DAY${a.viewing.allowed - a.viewing.used === 1 ? "" : "S"} LEFT` : `YOURS · ${daysLeft(a.expiresAt)} DAYS LEFT`)) : (a.reason === "used" ? "VIEWING DAYS USED" : "ACCESS ENDED");
                   return (
-                    <article className="dx-course" key={c.id}>
+                    <article className="dx-course clickable" key={c.id} onClick={() => (a ? openCourse(c.id) : router.push(`/courses/${c.slug}`))}>
                       <div className="dx-course-imgwrap">
                         {img ? <MotionThumb src={img} alt={c.title} shape="wide" /> : <div className="dx-course-ph"><Icon name="play" size={30} /></div>}
                         {c.level && <span className="dx-level">{c.level}</span>}
@@ -465,13 +469,13 @@ export default function Dashboard() {
                         <h3>{c.title}</h3>
                         <p className="dx-clamp">{c.description}</p>
                         {a?.active ? (
-                          <button className="dx-solid-btn" onClick={() => openCourse(c.id)}>
+                          <button className="dx-solid-btn" onClick={(e) => { e.stopPropagation(); openCourse(c.id); }}>
                             {percent(c) === 100 ? "Review Course" : "Continue Course"} →
                           </button>
                         ) : a ? (
-                          <Link className="dx-solid-btn" href={`/checkout?kind=course&id=${c.id}`}>Renew access — {naira(c.price_ngn)}</Link>
+                          <Link className="dx-solid-btn" href={`/checkout?kind=course&id=${c.id}`} onClick={(e) => e.stopPropagation()}>Renew access — {naira(c.price_ngn)}</Link>
                         ) : (
-                          <Link className="dx-outline-btn" href={`/courses/${c.slug}`}>View course →</Link>
+                          <Link className="dx-outline-btn" href={`/courses/${c.slug}`} onClick={(e) => e.stopPropagation()}>View course →</Link>
                         )}
                       </div>
                     </article>
@@ -492,10 +496,10 @@ export default function Dashboard() {
                   const a = accessByCourse[c.id];
                   const img = thumbUrl(supabase, c.thumbnail_path) || FALLBACK_THUMBS[c.slug];
                   return (
-                    <article className="dx-course" key={c.id}>
+                    <article className="dx-course clickable" key={c.id} onClick={() => openCourse(c.id)}>
                       <div className="dx-course-imgwrap">{img ? <MotionThumb src={img} alt={c.title} shape="wide" /> : <div className="dx-course-ph"><Icon name="play" size={30} /></div>}</div>
                       <div className="dx-course-body">
-                        <small>{a.active ? (isLifetime(a.expiresAt) ? "LIFETIME ACCESS" : `${daysLeft(a.expiresAt)} DAYS LEFT`) : "ACCESS ENDED"}</small>
+                        <small>{a.active ? (isLifetime(a.expiresAt) ? "LIFETIME ACCESS" : a.viewing ? `${a.viewing.allowed - a.viewing.used} VIEWING DAY${a.viewing.allowed - a.viewing.used === 1 ? "" : "S"} LEFT` : `${daysLeft(a.expiresAt)} DAYS LEFT`) : a.reason === "used" ? "VIEWING DAYS USED" : "ACCESS ENDED"}</small>
                         <h3>{c.title}</h3>
                         <div className="dx-progress-info">
                           <span>{percent(c)}% completed</span>
@@ -503,11 +507,11 @@ export default function Dashboard() {
                         </div>
                         <div className="dx-progress"><div style={{ width: `${percent(c)}%` }} /></div>
                         {a.active ? (
-                          <button className="dx-solid-btn" onClick={() => openCourse(c.id)}>
+                          <button className="dx-solid-btn" onClick={(e) => { e.stopPropagation(); openCourse(c.id); }}>
                             {percent(c) === 100 ? "Review Course" : "Continue Course"} →
                           </button>
                         ) : (
-                          <Link className="dx-solid-btn" href={`/checkout?kind=course&id=${c.id}`}>Renew access — {naira(c.price_ngn)}</Link>
+                          <Link className="dx-solid-btn" href={`/checkout?kind=course&id=${c.id}`} onClick={(e) => e.stopPropagation()}>Renew access — {naira(c.price_ngn)}</Link>
                         )}
                       </div>
                     </article>
@@ -521,17 +525,18 @@ export default function Dashboard() {
             <section>
               <span className="section-label">YOUR FILES</span>
               <h1 className="dx-h1">My Downloads</h1>
-              <p className="muted">PDF guides from courses you currently have access to.</p>
+              <p className="muted">Prompt sheets, guides and files from the courses you can currently open.</p>
               {dlMsg && <p className="dx-err">{dlMsg}</p>}
               <div className="dx-file-list">
-                {purchasedCourses.filter((c) => accessByCourse[c.id].active).flatMap((c) =>
-                  (lessonsByCourse[c.id] || []).filter((l) => l.pdf_path || (c.allow_download && l.video_path)).flatMap((l) => {
+                {purchasedCourses.filter((c) => accessByCourse[c.id].active).flatMap((c) => [
+                  ...courseFiles.filter((f) => f.course_id === c.id).map((f) => ({ key: f.id, name: f.title + (f.file_path.match(/\.[a-z0-9]+$/i)?.[0] || ""), type: "File", icon: "doc", bucket: "academy-files", path: f.file_path, course: c.title })),
+                  ...(lessonsByCourse[c.id] || []).filter((l) => l.pdf_path || (c.allow_download && l.video_path)).flatMap((l) => {
                     const rows = [];
                     if (l.pdf_path) rows.push({ key: l.id + "p", name: `${l.title}.pdf`, type: "PDF Document", icon: "doc", bucket: "academy-files", path: l.pdf_path, course: c.title });
                     if (c.allow_download && l.video_path) rows.push({ key: l.id + "v", name: `${l.title}.mp4`, type: "MP4 Video", icon: "play", bucket: "academy-videos", path: l.video_path, course: c.title });
                     return rows;
                   })
-                ).map((f) => (
+                ]).map((f) => (
                   <div className="dx-file" key={f.key}>
                     <span className="dx-file-icon"><Icon name={f.icon} size={22} /></span>
                     <div><h3>{f.name}</h3><p>{f.type} · {f.course}</p></div>

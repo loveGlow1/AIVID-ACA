@@ -315,3 +315,12 @@ a.dx-solid-btn, a.dx-outline-btn { text-decoration: none; }
 .dx-store-card:hover .mt-video, .dx-course:hover .mt-video { transform: scale(1.06); }
 .dx-help { margin: -2px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .dx-video-sub { max-width: 340px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.dx-new { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 30px; background: rgba(142,240,138,.12); border: 1px solid rgba(142,240,138,.4); color: var(--green); font-size: 12px; font-weight: 700; letter-spacing: .3px; }
+.dx-keep strong { color: #fff; }
+.dx-keep p { margin: 0 0 16px; max-width: none; }
+.dx-keep .auth-link { margin-top: 10px; display: block; }
+.dx-downloads .dx-outline-btn.full { margin-bottom: 10px; justify-content: flex-start; text-align: left; }
+.dx-btn-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dx-downloads .auth-link { margin-bottom: 10px; display: block; }
+.dx-course.clickable, .dx-store-card.clickable { cursor: pointer; }
+.dx-course.clickable:hover { border-color: rgba(142,240,138,.4); }

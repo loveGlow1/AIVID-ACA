@@ -17,3 +17,6 @@
 .adm .dx-file { flex-wrap: wrap; }
 .adm select { width: 100%; background: #0e0e0e; border: 1px solid #333; border-radius: 10px; color: #fff; font: inherit; font-size: 14px; padding: 11px 12px; }
 .adm-ticks { display: grid; gap: 8px; padding: 12px; border: 1px solid #333; border-radius: 10px; }
+.adm-check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
+.adm-check-list li.ok { color: var(--green); }
+.adm-check-list li.todo { color: #fbbf24; }
