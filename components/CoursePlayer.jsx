@@ -176,7 +176,7 @@ export default function CoursePlayer({
               {stats?.review_count > 0 ? `${stats.avg_rating} (${stats.review_count} review${stats.review_count > 1 ? "s" : ""})` : "No reviews yet"}
             </span>
             <span><Icon name="users" size={16} /> {stats?.student_count ?? 0} student{stats?.student_count === 1 ? "" : "s"}</span>
-            <span><Icon name="clock" size={16} /> {fmtTotal(totalSeconds)}</span>
+            {totalSeconds > 0 && <span><Icon name="clock" size={16} /> {fmtTotal(totalSeconds)}</span>}
             {purchasedCourses.length > 1 && (
               <select className="dx-course-select" value={course.id} onChange={(e) => onSelectCourse(e.target.value)} aria-label="Switch course">
                 {purchasedCourses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
@@ -228,7 +228,11 @@ export default function CoursePlayer({
             {videoState === "loading" && <div className="dx-video-msg">Loading video…</div>}
             {videoState === "error" && <div className="dx-video-msg err">{videoError}</div>}
             {videoState === "idle" && active && !lesson?.video_path && (
-              <div className="dx-video-msg"><Icon name="play" size={28} /><p>This lesson&apos;s video is coming soon.</p></div>
+              <div className="dx-video-msg">
+                <Icon name="play" size={28} />
+                <p>{lessons.length === 0 ? "Lessons are being added to this course." : "This lesson's video is coming soon."}</p>
+                {access.viewing && <p className="dx-video-sub">A viewing day is only used when you press play, so nothing is used while you wait.</p>}
+              </div>
             )}
             {!active && (
               <div className="dx-lock">
