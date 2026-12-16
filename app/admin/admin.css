@@ -121,3 +121,6 @@ button.adm-b, label.adm-b { cursor: pointer; } button.adm-b:hover, label.adm-b:h
 }
 .adm input[type=file] { font-size: 13px; color: var(--muted); }
 .adm input:focus, .adm textarea:focus, .adm select:focus { outline: none; border-color: #58E17F; }
+
+.q-num { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: rgba(88,225,127,.12); color: #58E17F; }
+.q-tools { display: inline-flex; gap: 6px; }

@@ -4,11 +4,18 @@ import React, { useState } from "react";
 import { naira } from "@/lib/academy";
 
 export default function SalesTab({ ctx }) {
-  const { supabase, say, orders, courses, packages } = ctx;
+  const { supabase, say, orders, courses, packages, downloads = [] } = ctx;
   const [email, setEmail] = useState("");
   const [courseId, setCourseId] = useState("");
   const paid = orders.filter((o) => o.status === "paid");
   const revenue = paid.reduce((s, o) => s + o.amount_ngn, 0);
+  // one row per file, counted by the file's own id (never its name)
+  const byFile = Object.values(downloads.reduce((m, d) => {
+    const k = `${d.item_kind}:${d.item_id}`;
+    (m[k] ||= { key: k, title: d.title, course: d.course_title, total: 0, who: new Set() });
+    m[k].total += 1; m[k].who.add(d.email);
+    return m;
+  }, {})).map((x) => ({ ...x, students: x.who.size })).sort((a, b) => b.total - a.total);
   const pkgName = (id) => packages.find((p) => p.id === id)?.title;
   const courseName = (id) => courses.find((c) => c.id === id)?.title;
 
@@ -46,6 +53,26 @@ export default function SalesTab({ ctx }) {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="adm-card">
+        <h2>Downloads <small>who downloaded which file</small></h2>
+        {downloads.length === 0 ? <p className="muted">No downloads yet. They appear here the moment a student downloads a file.</p> : (
+          <>
+            <h3 className="adm-sub">By file</h3>
+            <ul className="adm-rows">
+              {byFile.map((f) => (
+                <li key={f.key}><div className="adm-row-main"><div><h3>{f.title}</h3><p>{f.course}</p></div><span className="adm-b ok">{f.students} student{f.students === 1 ? "" : "s"} · {f.total} download{f.total === 1 ? "" : "s"}</span></div></li>
+              ))}
+            </ul>
+            <h3 className="adm-sub">Latest</h3>
+            <ul className="adm-rows">
+              {downloads.slice(0, 25).map((d, i) => (
+                <li key={i}><div className="adm-row-main"><div><h3>{d.email}</h3><p>{d.title} · {d.course_title}</p></div><span className="adm-b">{new Date(d.downloaded_at).toLocaleString("en-GB")}</span></div></li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
       <section className="adm-card">

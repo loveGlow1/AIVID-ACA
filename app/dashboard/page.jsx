@@ -57,6 +57,7 @@ export default function Dashboard() {
   const [readyIds, setReadyIds] = useState(new Set());
   const [packageLinks, setPackageLinks] = useState([]);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [myDownloads, setMyDownloads] = useState([]);
   const [quick, setQuick] = useState(null); // course whose quick-look is open
   const [now, setNow] = useState(() => Date.now());
   const [query, setQuery] = useState("");
@@ -84,17 +85,18 @@ export default function Dashboard() {
       } catch {}
       return setLoading(false);
     }
-    const [c, l, p, pr, o, pk, pkc, vd, cf, rd] = await Promise.all([
+    const [c, l, p, pr, o, pk, pkc, vd, cf, rd, dl] = await Promise.all([
       supabase.from("academy_courses").select("*").eq("published", true).order("created_at"),
       supabase.from("academy_lessons").select("*").order("position"),
-      supabase.from("academy_purchases").select("*").order("purchased_at", { ascending: false }),
-      supabase.from("academy_progress").select("*"),
-      supabase.from("academy_orders").select("id,reference,kind,package_id,course_id,amount_ngn,status,paid_at").order("created_at", { ascending: false }),
+      supabase.from("academy_purchases").select("*").eq("user_id", u.id).order("purchased_at", { ascending: false }),
+      supabase.from("academy_progress").select("*").eq("user_id", u.id),
+      supabase.from("academy_orders").select("id,reference,kind,package_id,course_id,amount_ngn,status,paid_at").eq("user_id", u.id).order("created_at", { ascending: false }),
       supabase.from("academy_packages").select("id,title,price_ngn,access_days,viewing_days,scope").eq("published", true),
       supabase.from("academy_package_courses").select("package_id,course_id"),
-      supabase.from("academy_view_days").select("*"),
+      supabase.from("academy_view_days").select("*").eq("user_id", u.id),
       supabase.from("academy_course_files").select("*").order("position"),
-      supabase.rpc("academy_ready_packages")
+      supabase.rpc("academy_ready_packages"),
+      supabase.from("academy_downloads").select("item_kind,item_id,created_at").eq("user_id", u.id)
     ]);
     const err = c.error || l.error || p.error || pr.error;
     if (err) setLoadError(err.message);
@@ -109,6 +111,7 @@ export default function Dashboard() {
     setCourseFiles(cf.data || []);
     setReadyIds(new Set(rd.data || []));
     setPackageLinks(pkc.data || []);
+    setMyDownloads(dl.data || []);
     if (!err) {
       try {
         localStorage.setItem("aa_snapshot", JSON.stringify({
@@ -342,10 +345,18 @@ export default function Dashboard() {
   // a course with no uploaded video yet says so; the note disappears the moment a video is uploaded
   const hasVideo = (c) => (lessonsByCourse[c.id] || []).some((l) => l.video_path);
 
-  const download = async (bucket, path, name) => {
+  const onDownloaded = (kind, id) => setMyDownloads((d) => [...d, { item_kind: kind, item_id: id, created_at: new Date().toISOString() }]);
+  const dlOf = (kind, id) => {
+    const rows = myDownloads.filter((d) => d.item_kind === kind && d.item_id === id);
+    return rows.length ? { count: rows.length, last: rows.map((r) => r.created_at).sort().pop() } : null;
+  };
+  // every file is tracked by its own id, so a student can see what they already downloaded
+  const download = async (bucket, path, name, kind, id) => {
     setDlMsg("");
-    try { await downloadPrivate(supabase, bucket, path, name); }
-    catch (e) { setDlMsg(e.message || "Download failed"); }
+    try {
+      await downloadPrivate(supabase, bucket, path, name);
+      if (kind && id) supabase.rpc("academy_log_download", { p_kind: kind, p_id: id }).then(({ error }) => { if (!error) onDownloaded(kind, id); });
+    } catch (e) { setDlMsg(e.message || "Download failed"); }
   };
 
   // recommended courses the student can buy straight from the empty screen
@@ -567,6 +578,8 @@ export default function Dashboard() {
                 onSelectCourse={openCourse}
                 onBrowse={() => go("Featured Courses")}
                 files={courseFiles.filter((f) => f.course_id === selected.id)}
+                downloads={myDownloads}
+                onDownloaded={onDownloaded}
               />
             ) : Empty
           )}
@@ -662,19 +675,19 @@ export default function Dashboard() {
               {dlMsg && <p className="dx-err">{dlMsg}</p>}
               <div className="dx-file-list">
                 {purchasedCourses.filter((c) => accessByCourse[c.id].active).flatMap((c) => [
-                  ...courseFiles.filter((f) => f.course_id === c.id).map((f) => ({ key: f.id, name: f.title + (f.file_path.match(/\.[a-z0-9]+$/i)?.[0] || ""), type: "File", icon: "doc", bucket: "academy-files", path: f.file_path, course: c.title })),
+                  ...courseFiles.filter((f) => f.course_id === c.id).map((f) => ({ key: f.id, name: f.title + (f.file_path.match(/\.[a-z0-9]+$/i)?.[0] || ""), type: "File", icon: "doc", bucket: "academy-files", path: f.file_path, course: c.title, dk: "file", did: f.id })),
                   ...(lessonsByCourse[c.id] || []).filter((l) => l.pdf_path || (c.allow_download && l.video_path)).flatMap((l) => {
                     const rows = [];
-                    if (l.pdf_path) rows.push({ key: l.id + "p", name: `${l.title}.pdf`, type: "PDF Document", icon: "doc", bucket: "academy-files", path: l.pdf_path, course: c.title });
-                    if (c.allow_download && l.video_path) rows.push({ key: l.id + "v", name: `${l.title}.mp4`, type: "MP4 Video", icon: "play", bucket: "academy-videos", path: l.video_path, course: c.title });
+                    if (l.pdf_path) rows.push({ key: l.id + "p", name: `${l.title}.pdf`, type: "PDF Document", icon: "doc", bucket: "academy-files", path: l.pdf_path, course: c.title, dk: "pdf", did: l.id });
+                    if (c.allow_download && l.video_path) rows.push({ key: l.id + "v", name: `${l.title}.mp4`, type: "MP4 Video", icon: "play", bucket: "academy-videos", path: l.video_path, course: c.title, dk: "video", did: l.id });
                     return rows;
                   })
                 ]).map((f) => (
                   <div className="dx-file" key={f.key}>
                     <span className="dx-file-icon"><Icon name={f.icon} size={22} /></span>
-                    <div><h3>{f.name}</h3><p>{f.type} · {f.course}</p></div>
-                    <button className="dx-outline-btn" onClick={() => download(f.bucket, f.path, safeName(f.name))}>
-                      <Icon name="download" size={16} /> Download
+                    <div><h3>{f.name}</h3><p>{f.type} · {f.course}{dlOf(f.dk, f.did) && <span className="dx-dl-done">✓ Downloaded {fmtDate(dlOf(f.dk, f.did).last)}{dlOf(f.dk, f.did).count > 1 ? ` · ${dlOf(f.dk, f.did).count}×` : ""}</span>}</p></div>
+                    <button className="dx-outline-btn" onClick={() => download(f.bucket, f.path, safeName(f.name), f.dk, f.did)}>
+                      <Icon name="download" size={16} /> {dlOf(f.dk, f.did) ? "Download again" : "Download"}
                     </button>
                   </div>
                 ))}
@@ -685,32 +698,75 @@ export default function Dashboard() {
             </section>
           )}
 
-          {!loading && activeTab === "Purchases" && (
-            <section>
-              <span className="section-label">BILLING</span>
-              <h1 className="dx-h1">Purchases</h1>
-              {purchases.length === 0 && <p className="muted">You haven&apos;t bought anything yet.</p>}
-              <div className="dx-file-list">
-                {purchases.map((p) => {
-                  const c = courses.find((x) => x.id === p.course_id);
-                  const live = new Date(p.expires_at) > new Date();
-                  return (
-                    <div className="dx-file" key={p.id}>
-                      <div>
-                        <h3>{c?.title || "Course"}</h3>
-                        <p>Bought {fmtDate(p.purchased_at)} · {live ? (isLifetime(p.expires_at) ? "lifetime access" : `expires ${fmtDate(p.expires_at)}`) : `expired ${fmtDate(p.expires_at)}`}</p>
-                        {(() => {
-                          const o = orders.find((x) => x.id === p.order_id);
-                          return o ? <p className="dx-ref">{o.kind === "package" ? `${packageNames[o.package_id] || "Plan"} · ` : ""}{naira(o.amount_ngn)} · ref {o.reference}</p> : null;
-                        })()}
-                      </div>
-                      <span className={live ? "dx-pill ok" : "dx-pill off"}>{live ? "Active" : "Expired"}</span>
+          {!loading && activeTab === "Purchases" && (() => {
+            const paid = orders.filter((o) => o.status === "paid");
+            const lastPaid = paid.map((o) => o.paid_at).filter(Boolean).sort().pop();
+            const liveP = purchases.filter((p) => new Date(p.expires_at) > new Date()).sort((a, b) => new Date(b.purchased_at) - new Date(a.purchased_at));
+            const planNow = (() => {
+              const p = liveP[0] || [...purchases].sort((a, b) => new Date(b.purchased_at) - new Date(a.purchased_at))[0];
+              if (!p) return "None";
+              const o = orders.find((x) => x.id === p.order_id);
+              return (o?.kind === "package" && packageNames[o.package_id]) || courses.find((c) => c.id === p.course_id)?.title || "Course";
+            })();
+            const anyActive = purchasedCourses.some((c) => accessByCourse[c.id]?.active);
+            const stats = [
+              ["cart", String(paid.length), "Total Purchases"],
+              ["calendar", lastPaid ? new Date(lastPaid).toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : "None yet", "Last Purchase"],
+              ["crown", planNow, "Current Plan"],
+              ["shield", purchases.length === 0 ? "Inactive" : anyActive ? "Active" : "Expired", "Subscription Status"]
+            ];
+            return (
+              <section className="dx-bill">
+                <header className="dx-bill-head">
+                  <img className="dx-bill-art" src="/bill-head.png" alt="" width="124" height="117" />
+                  <span className="dx-bill-sep" aria-hidden="true" />
+                  <div>
+                    <span className="dx-bill-eyebrow">Billing</span>
+                    <h1 className="dx-h1">Purchases</h1>
+                    <p className="muted">View your purchase history and manage your subscriptions.</p>
+                  </div>
+                </header>
+
+                <div className="dx-bill-stats">
+                  {stats.map(([icon, value, label]) => (
+                    <div className="dx-bill-stat" key={label}>
+                      <span className="dx-bill-sicon"><Icon name={icon} size={20} /></span>
+                      <div><b className={label === "Subscription Status" && value === "Active" ? "ok" : ""}>{value}</b><small>{label}</small></div>
                     </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
+                  ))}
+                </div>
+
+                {purchases.length === 0 ? (
+                  <div className="dx-bill-empty">
+                    <img className="dx-bag-art" src="/bill-bag.png" alt="" width="420" height="212" />
+                    <h2>No Purchases Yet</h2>
+                    <p>Explore our premium courses and start your AI learning journey today.</p>
+                    <button type="button" className="dx-bill-cta" onClick={() => go("Featured Courses")}>Browse Courses <span aria-hidden="true">→</span></button>
+                  </div>
+                ) : (
+                  <div className="dx-file-list">
+                    {purchases.map((p) => {
+                      const c = courses.find((x) => x.id === p.course_id);
+                      const live = new Date(p.expires_at) > new Date();
+                      return (
+                        <div className="dx-file" key={p.id}>
+                          <div>
+                            <h3>{c?.title || "Course"}</h3>
+                            <p>Bought {fmtDate(p.purchased_at)} · {live ? (isLifetime(p.expires_at) ? "lifetime access" : `expires ${fmtDate(p.expires_at)}`) : `expired ${fmtDate(p.expires_at)}`}</p>
+                            {(() => {
+                              const o = orders.find((x) => x.id === p.order_id);
+                              return o ? <p className="dx-ref">{o.kind === "package" ? `${packageNames[o.package_id] || "Plan"} · ` : ""}{naira(o.amount_ngn)} · ref {o.reference}</p> : null;
+                            })()}
+                          </div>
+                          <span className={live ? "dx-pill ok" : "dx-pill off"}>{live ? "Active" : "Expired"}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            );
+          })()}
 
           {!loading && activeTab === "Support" && (
             <section>

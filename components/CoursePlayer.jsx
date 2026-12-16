@@ -36,7 +36,7 @@ function Stars({ value, onPick, size = 18 }) {
 
 export default function CoursePlayer({
   supabase, user, displayName, course, lessons, access, progress, onProgress,
-  allCourses, purchasedCourses, onSelectCourse, onBrowse, files = []
+  allCourses, purchasedCourses, onSelectCourse, onBrowse, files = [], downloads = [], onDownloaded
 }) {
   const videoRef = useRef(null);
   const lastSave = useRef(0);
@@ -218,11 +218,19 @@ export default function CoursePlayer({
     setIdx(i);
   };
 
-  const download = async (bucket, path, name) => {
-    setDlMsg("");
-    try { await downloadPrivate(supabase, bucket, path, name); }
-    catch (e) { setDlMsg(e.message || "Download failed"); }
+  // every file is tracked by its own id (never its name), so the student can see what they already have
+  const dlOf = (kind, id) => {
+    const rows = downloads.filter((d) => d.item_kind === kind && d.item_id === id);
+    return rows.length ? { count: rows.length, last: rows.map((r) => r.created_at).sort().pop() } : null;
   };
+  const download = async (bucket, path, name, kind, id) => {
+    setDlMsg("");
+    try {
+      await downloadPrivate(supabase, bucket, path, name);
+      if (kind && id) supabase.rpc("academy_log_download", { p_kind: kind, p_id: id }).then(({ error }) => { if (!error) onDownloaded?.(kind, id); });
+    } catch (e) { setDlMsg(e.message || "Download failed"); }
+  };
+  const Done = ({ kind, id }) => { const d = dlOf(kind, id); return d ? <span className="dx-dl-done">✓ Downloaded {fmtDate(d.last)}{d.count > 1 ? ` · ${d.count}×` : ""}</span> : null; };
 
   const submitReview = async (e) => {
     e.preventDefault();
@@ -237,8 +245,8 @@ export default function CoursePlayer({
 
   const pdfLessons = lessons.filter((l) => l.pdf_path);
   const allFiles = [
-    ...files.map((f) => ({ key: f.id, title: f.title, path: f.file_path, kind: "File" })),
-    ...pdfLessons.map((l) => ({ key: l.id, title: `${l.title} (PDF guide)`, path: l.pdf_path, kind: "PDF Document" }))
+    ...files.map((f) => ({ key: f.id, title: f.title, path: f.file_path, kind: "File", dk: "file", did: f.id })),
+    ...pdfLessons.map((l) => ({ key: l.id, title: `${l.title} (PDF guide)`, path: l.pdf_path, kind: "PDF Document", dk: "pdf", did: l.id }))
   ];
 
   // where the student stopped last, so Keep Learning can resume there
@@ -419,18 +427,18 @@ export default function CoursePlayer({
                 {allFiles.map((f) => (
                   <div className="dx-file" key={f.key}>
                     <span className="dx-file-icon"><Icon name="doc" size={20} /></span>
-                    <div><h3>{f.title}</h3><p>{f.kind}</p></div>
-                    <button className="dx-outline-btn" disabled={!active} onClick={() => download("academy-files", f.path, safeName(f.title.replace(/ \(PDF guide\)$/, "") + (f.path.match(/\.[a-z0-9]+$/i)?.[0] || ".pdf")))}>
-                      <Icon name="download" size={16} /> Download
+                    <div><h3>{f.title}</h3><p>{f.kind} <Done kind={f.dk} id={f.did} /></p></div>
+                    <button className="dx-outline-btn" disabled={!active} onClick={() => download("academy-files", f.path, safeName(f.title.replace(/ \(PDF guide\)$/, "") + (f.path.match(/\.[a-z0-9]+$/i)?.[0] || ".pdf")), f.dk, f.did)}>
+                      <Icon name="download" size={16} /> {dlOf(f.dk, f.did) ? "Download again" : "Download"}
                     </button>
                   </div>
                 ))}
                 {course.allow_download && lessons.filter((l) => l.video_path).map((l) => (
                   <div className="dx-file" key={l.id + "v"}>
                     <span className="dx-file-icon"><Icon name="play" size={20} /></span>
-                    <div><h3>{l.title}</h3><p>MP4 Video</p></div>
-                    <button className="dx-outline-btn" disabled={!active} onClick={() => download("academy-videos", l.video_path, safeName(`${l.title}.mp4`))}>
-                      <Icon name="download" size={16} /> Download
+                    <div><h3>{l.title}</h3><p>MP4 Video <Done kind="video" id={l.id} /></p></div>
+                    <button className="dx-outline-btn" disabled={!active} onClick={() => download("academy-videos", l.video_path, safeName(`${l.title}.mp4`), "video", l.id)}>
+                      <Icon name="download" size={16} /> {dlOf("video", l.id) ? "Download again" : "Download"}
                     </button>
                   </div>
                 ))}
@@ -480,15 +488,15 @@ export default function CoursePlayer({
           <h3><Icon name="download" size={20} /> Your Downloads</h3>
           {allFiles.slice(0, 3).map((f) => (
             <button key={f.key} className="dx-outline-btn full" disabled={!active}
-              onClick={() => download("academy-files", f.path, safeName(f.title.replace(/ \(PDF guide\)$/, "") + (f.path.match(/\.[a-z0-9]+$/i)?.[0] || ".pdf")))}>
-              <Icon name="doc" size={18} /> <span className="dx-btn-text">{f.title}</span>
+              onClick={() => download("academy-files", f.path, safeName(f.title.replace(/ \(PDF guide\)$/, "") + (f.path.match(/\.[a-z0-9]+$/i)?.[0] || ".pdf")), f.dk, f.did)}>
+              <Icon name="doc" size={18} /> <span className="dx-btn-text">{f.title}</span>{dlOf(f.dk, f.did) && <span className="dx-dl-tick" title="Already downloaded">✓</span>}
             </button>
           ))}
           {allFiles.length > 3 && <button type="button" className="auth-link" onClick={() => setTab("Downloads")}>See all {allFiles.length} files</button>}
           {allFiles.length === 0 && <p className="dx-note">This course has no extra files.</p>}
           {course.allow_download && lesson?.video_path && (
             <button className="dx-solid-btn" disabled={!active}
-              onClick={() => download("academy-videos", lesson.video_path, safeName(`${lesson.title}.mp4`))}>
+              onClick={() => download("academy-videos", lesson.video_path, safeName(`${lesson.title}.mp4`), "video", lesson.id)}>
               <Icon name="play" size={16} fill /> Download Video (MP4)
             </button>
           )}

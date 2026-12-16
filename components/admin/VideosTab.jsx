@@ -30,7 +30,7 @@ function PlayerModal({ supabase, lesson, onClose }) {
   );
 }
 
-function LessonRow({ l, i, total, plans, tierIds, busy, ops }) {
+function LessonRow({ l, i, total, plans, tierIds, busy, ops, pdfStats }) {
   const [title, setTitle] = useState(l.title);
   const [showPlans, setShowPlans] = useState(false);
   useEffect(() => setTitle(l.title), [l.title]);
@@ -59,7 +59,7 @@ function LessonRow({ l, i, total, plans, tierIds, busy, ops }) {
             {limited ? `Only in: ${planNames.join(", ") || "selected plans"}` : "In all plans"} ▾
           </button>
           {l.pdf_path
-            ? <span className="adm-b ok">PDF guide ✓ <button type="button" className="adm-link" onClick={() => ops.removePdf(l)}>remove</button></span>
+            ? <span className="adm-b ok">PDF guide ✓{pdfStats ? ` · ${pdfStats.students} student${pdfStats.students === 1 ? "" : "s"} · ${pdfStats.total} download${pdfStats.total === 1 ? "" : "s"}` : ""} <button type="button" className="adm-link" onClick={() => ops.removePdf(l)}>remove</button></span>
             : <label className="adm-b adm-file">+ PDF guide<input type="file" accept="application/pdf" hidden onChange={(e) => { ops.addPdf(l, e.target.files[0]); e.target.value = ""; }} /></label>}
         </div>
         {showPlans && (
@@ -86,7 +86,7 @@ function LessonRow({ l, i, total, plans, tierIds, busy, ops }) {
 }
 
 export default function VideosTab({ ctx }) {
-  const { supabase, courses, lessons, files, tiers, packages, pkgCourses, reload, say } = ctx;
+  const { supabase, courses, lessons, files, tiers, packages, pkgCourses, reload, say, downloads = [] } = ctx;
   const [courseId, setCourseId] = useState(null);
   const [queue, setQueue] = useState([]); // {key, file, title, status, pct, error}
   const [firstPreview, setFirstPreview] = useState(true);
@@ -103,6 +103,11 @@ export default function VideosTab({ ctx }) {
   const cFiles = files.filter((f) => f.course_id === courseId);
   const plans = packages.filter((p) => p.scope === "all" || pkgCourses.some((x) => x.package_id === p.id && x.course_id === courseId));
   const tiersOf = (id) => tiers.filter((t) => t.lesson_id === id).map((t) => t.package_id);
+  // downloads are tracked per file (by its own id, not its name)
+  const dlStats = (kind, id) => {
+    const rows = downloads.filter((d) => d.item_kind === kind && d.item_id === id);
+    return { total: rows.length, students: new Set(rows.map((r) => r.email)).size };
+  };
   const withVideo = cl.filter((l) => l.video_path);
   const totalSecs = cl.reduce((s, l) => s + (l.duration_seconds || 0), 0);
   const hasPreview = cl.some((l) => l.is_preview && l.video_path);
@@ -115,8 +120,15 @@ export default function VideosTab({ ctx }) {
   function addToQueue(fileList) {
     const vids = [...fileList].filter((f) => f.type.startsWith("video/") || /\.(mp4|mov|m4v|webm|mkv)$/i.test(f.name));
     if (vids.length < fileList.length) say("Some files were skipped because they aren't videos.", "error");
+    // files picked together are put in tutorial order by their names (ep1, ep2, ep10…), and you can still reorder them
+    vids.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
     setQueue((q) => [...q, ...vids.map((file) => ({ key: crypto.randomUUID(), file, title: prettyTitle(file.name), status: "ready", pct: 0 }))]);
   }
+  const moveQ = (key, dir) => setQueue((q) => {
+    const i = q.findIndex((x) => x.key === key), j = i + dir;
+    if (i < 0 || j < 0 || j >= q.length) return q;
+    const n = [...q]; [n[i], n[j]] = [n[j], n[i]]; return n;
+  });
   const patchQ = (key, p) => setQueue((q) => q.map((x) => (x.key === key ? { ...x, ...p } : x)));
 
   async function uploadAll() {
@@ -246,6 +258,8 @@ export default function VideosTab({ ctx }) {
   // ---------- course downloads ----------
   async function addDownload(file) {
     if (!file) return;
+    const name = (fileTitle.trim() || file.name.replace(/\.[^.]+$/, "")).toLowerCase();
+    if (cFiles.some((f) => f.title.trim().toLowerCase() === name)) return say(`This course already has a download called “${fileTitle.trim() || file.name}”. Rename it, or delete the old one first, so students don't get duplicates.`, "error");
     setBusy(true);
     try {
       const id = crypto.randomUUID();
@@ -307,15 +321,16 @@ export default function VideosTab({ ctx }) {
             >
               <Icon name="upload" size={28} />
               <strong>Drop videos here, or click to choose</strong>
-              <span>Up to {MAX_VIDEO_MINUTES} minutes per video. Pick several at once; each becomes a lesson, in the order you add them.</span>
+              <span>Up to {MAX_VIDEO_MINUTES} minutes per video. Pick several at once: they queue in tutorial order (by file name) and upload one after another. Reorder them below before you press Upload.</span>
               <input type="file" accept="video/*" multiple hidden onChange={(e) => { addToQueue(e.target.files); e.target.value = ""; }} />
             </label>
 
             {queue.length > 0 && (
               <>
                 <ul className="adm-queue">
-                  {queue.map((q) => (
+                  {queue.map((q, qi) => (
                     <li key={q.key} className={`q-${q.status}`}>
+                      <span className="q-num" title="The lesson number this video will get">{cl.reduce((m, l) => Math.max(m, l.position || 0), 0) + qi + 1}</span>
                       <div className="q-main">
                         <input value={q.title} disabled={q.status !== "ready" && q.status !== "error"} onChange={(e) => patchQ(q.key, { title: e.target.value })} aria-label="Lesson title" />
                         <small>{q.file.name} · {size(q.file.size)}{q.file.size > 50 * MB && q.status === "ready" ? " · over 50 MB, may be refused on the Free plan" : ""}</small>
@@ -328,7 +343,13 @@ export default function VideosTab({ ctx }) {
                         {q.status === "done" && "✓ Added"}
                         {q.status === "error" && "Failed"}
                       </span>
-                      {(q.status === "ready" || q.status === "error") && <button type="button" className="adm-act arrow" onClick={() => setQueue((x) => x.filter((y) => y.key !== q.key))} aria-label="Remove from list">×</button>}
+                      {(q.status === "ready" || q.status === "error") && (
+                        <span className="q-tools">
+                          <button type="button" className="adm-act arrow" onClick={() => moveQ(q.key, -1)} disabled={qi === 0 || running.current} aria-label="Move earlier">↑</button>
+                          <button type="button" className="adm-act arrow" onClick={() => moveQ(q.key, 1)} disabled={qi === queue.length - 1 || running.current} aria-label="Move later">↓</button>
+                          <button type="button" className="adm-act arrow" onClick={() => setQueue((x) => x.filter((y) => y.key !== q.key))} aria-label="Remove from list">×</button>
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -345,7 +366,7 @@ export default function VideosTab({ ctx }) {
             {replacePct !== null && <div className="adm-upload"><span>Uploading replacement… {Math.round(replacePct * 100)}%</span><div className="dx-progress"><div style={{ width: `${replacePct * 100}%` }} /></div></div>}
             {cl.length === 0 ? <p className="muted">No lessons yet. Add your first video above.</p> : (
               <ol className="adm-lessons">
-                {cl.map((l, i) => <LessonRow key={l.id} l={l} i={i} total={cl.length} plans={plans} tierIds={tiersOf(l.id)} busy={busy} ops={ops} />)}
+                {cl.map((l, i) => <LessonRow key={l.id} l={l} i={i} total={cl.length} plans={plans} tierIds={tiersOf(l.id)} busy={busy} ops={ops} pdfStats={l.pdf_path ? dlStats("pdf", l.id) : null} />)}
               </ol>
             )}
           </section>
@@ -355,7 +376,7 @@ export default function VideosTab({ ctx }) {
             {cFiles.length === 0 && <p className="muted">No files yet. Students can download these while their access is active.</p>}
             <ul className="adm-files">
               {cFiles.map((f) => (
-                <li key={f.id}><Icon name="doc" size={18} /><span>{f.title}<small>{f.size_bytes ? size(f.size_bytes) : ""}</small></span><button type="button" className="adm-act danger" onClick={() => removeDownload(f)} aria-label="Delete file"><Icon name="trash" size={15} /></button></li>
+                <li key={f.id}><Icon name="doc" size={18} /><span>{f.title}<small>{f.size_bytes ? size(f.size_bytes) : ""}{(() => { const s = dlStats("file", f.id); return ` · ${s.students} student${s.students === 1 ? "" : "s"} downloaded · ${s.total} download${s.total === 1 ? "" : "s"}`; })()}</small></span><button type="button" className="adm-act danger" onClick={() => removeDownload(f)} aria-label="Delete file"><Icon name="trash" size={15} /></button></li>
               ))}
             </ul>
             <div className="adm-inline">

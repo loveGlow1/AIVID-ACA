@@ -25,7 +25,7 @@ export default function Admin() {
   const [supabase] = useState(() => createClient());
   const [state, setState] = useState("loading"); // loading | denied | ok
   const [tab, setTab] = useState("videos");
-  const [data, setData] = useState({ courses: [], lessons: [], packages: [], pkgCourses: [], orders: [], files: [], tiers: [], readyIds: [] });
+  const [data, setData] = useState({ courses: [], lessons: [], packages: [], pkgCourses: [], orders: [], files: [], tiers: [], readyIds: [], downloads: [] });
   const [toast, setToast] = useState(null);
   const toastTimer = useRef();
 
@@ -41,7 +41,7 @@ export default function Admin() {
     if (!user) return router.replace("/login?next=/admin");
     const { data: admin } = await supabase.from("academy_admins").select("user_id").maybeSingle();
     if (!admin) return setState("denied");
-    const [c, l, pk, pc, o, cf, lt, rd] = await Promise.all([
+    const [c, l, pk, pc, o, cf, lt, rd, dl] = await Promise.all([
       supabase.from("academy_courses").select("*").order("created_at"),
       supabase.from("academy_lessons").select("*").order("position"),
       supabase.from("academy_packages").select("*").order("price_ngn"),
@@ -49,11 +49,12 @@ export default function Admin() {
       supabase.from("academy_orders").select("*").order("created_at", { ascending: false }).limit(50),
       supabase.from("academy_course_files").select("*").order("position"),
       supabase.from("academy_lesson_packages").select("*"),
-      supabase.rpc("academy_ready_packages")
+      supabase.rpc("academy_ready_packages"),
+      supabase.rpc("academy_download_report")
     ]);
     setData({
       courses: c.data || [], lessons: l.data || [], packages: pk.data || [], pkgCourses: pc.data || [],
-      orders: o.data || [], files: cf.data || [], tiers: lt.data || [], readyIds: rd.data || []
+      orders: o.data || [], files: cf.data || [], tiers: lt.data || [], readyIds: rd.data || [], downloads: dl.data || []
     });
     setState("ok");
   }, [supabase, router]);
@@ -66,7 +67,7 @@ export default function Admin() {
   const go = (k) => { setTab(k); history.replaceState(null, "", `#${k}`); };
 
   // uploads, payments and edits show up without refreshing
-  useLive(supabase, ["academy_orders", "academy_courses", "academy_lessons", "academy_packages", "academy_package_courses", "academy_course_files", "academy_lesson_packages"], () => state === "ok" && load());
+  useLive(supabase, ["academy_orders", "academy_courses", "academy_lessons", "academy_packages", "academy_package_courses", "academy_course_files", "academy_lesson_packages", "academy_downloads"], () => state === "ok" && load());
 
   if (state === "loading") return <div className="adm"><p className="muted">Loading…</p></div>;
   if (state === "denied") notFound(); // not an admin: the page simply does not exist for you
