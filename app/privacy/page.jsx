@@ -12,6 +12,7 @@ export default function Page() {
         <li><strong>Purchase records:</strong> which plan or course you bought, the amount, the payment reference and status, and when your access starts and ends. We do <em>not</em> receive or store your card number or bank login; Paystack collects these.</li>
         <li><strong>Learning activity:</strong> which lessons you have watched or finished, where you stopped, and which days you used a viewing day.</li>
         <li><strong>Things you write:</strong> reviews and messages you send to support.</li>
+        <li><strong>Newsletter:</strong> if you subscribe on the home page we keep your email address to send tutorials and updates. Every message lets you ask to be removed, and you can also email us.</li>
         <li><strong>Technical data:</strong> sign-in cookies, basic request logs, and information stored on your device (see section 5).</li>
       </ul>
 

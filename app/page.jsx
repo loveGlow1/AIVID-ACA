@@ -8,6 +8,8 @@ import Motion from "@/components/Motion";
 import { supportMailto } from "@/lib/support";
 import MotionThumb from "@/components/MotionThumb";
 import Brand from "@/components/Logo";
+import Newsletter from "@/components/Newsletter";
+import Faq from "@/components/Faq";
 
 export const revalidate = 60; // refresh published courses/packages every minute
 
@@ -87,7 +89,7 @@ export default async function Home() {
 
             <div className="hero-buttons">
               <a href="#courses" className="btn btn-primary">Browse Courses <span className="arr">→</span></a>
-              <a href="#courses" className="btn btn-outline"><span className="ico">▶</span> Watch Free Preview</a>
+              <Link href="/courses/ai-video-discovery" className="btn btn-outline"><span className="ico">▶</span> Watch Free Preview</Link>
             </div>
           </div>
 
@@ -183,6 +185,8 @@ export default async function Home() {
             </div>
           </div>
         </section>
+
+        <Faq />
       </main>
 
       <footer className="footer-wide" id="footer">
@@ -201,7 +205,7 @@ export default async function Home() {
           </div>
           <div>
             <h4>Support</h4>
-            <a href="#footer">FAQs</a>
+            <a href="#faq">FAQs</a>
             <a href={supportMailto({ subject: "Learn Stark AI Video Academy enquiry" })}>Contact Us</a>
             <Link href="/terms">Terms of Service</Link>
             <Link href="/privacy">Privacy Policy</Link>
@@ -209,10 +213,7 @@ export default async function Home() {
           </div>
           <div>
             <h4>Get latest tutorials &amp; updates</h4>
-            <form className="newsletter" action="#">
-              <input type="email" placeholder="Enter your email" aria-label="Email" />
-              <button type="button" className="btn btn-primary">Subscribe</button>
-            </form>
+            <Newsletter />
           </div>
         </div>
         <small>© 2026 Learn Stark AI Video Academy. All rights reserved.</small>

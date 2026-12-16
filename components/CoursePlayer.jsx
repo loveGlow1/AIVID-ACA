@@ -463,7 +463,7 @@ export default function CoursePlayer({
           {tab === "Related Courses" && (
             <>
               <h2>Related Courses</h2>
-              {others.length === 0 && <p className="muted">More courses are coming soon.</p>}
+              {others.length === 0 && <p className="muted">This is the only course on the academy right now.</p>}
               <div className="dx-file-list">
                 {others.map((c) => (
                   <div className="dx-file" key={c.id}>
