@@ -5,7 +5,7 @@ export async function middleware(request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const { pathname } = request.nextUrl;
-  const isProtected = pathname.startsWith("/dashboard") || pathname.startsWith("/admin");
+  const isProtected = pathname.startsWith("/dashboard") || pathname.startsWith("/admin") || pathname.startsWith("/reset-password");
   const isAuthPage = pathname === "/login";
   const isHome = pathname === "/";
 
@@ -56,5 +56,5 @@ export async function middleware(request) {
 }
 
 export const config = {
-  matcher: ["/", "/dashboard/:path*", "/admin/:path*", "/login"]
+  matcher: ["/", "/dashboard/:path*", "/admin/:path*", "/reset-password", "/login"]
 };

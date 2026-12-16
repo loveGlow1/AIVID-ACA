@@ -58,6 +58,7 @@ export default function Dashboard() {
   const [bellOpen, setBellOpen] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
   const [pw, setPw] = useState("");
+  const [oldPw, setOldPw] = useState("");
   const [settingsMsg, setSettingsMsg] = useState("");
 
   const load = useCallback(async () => {
@@ -230,10 +231,16 @@ export default function Dashboard() {
   async function savePassword(e) {
     e.preventDefault();
     setSettingsMsg("");
-    if (pw.length < 8) return setSettingsMsg("Use at least 8 characters.");
-    const { error } = await supabase.auth.updateUser({ password: pw });
+    if (!oldPw) return setSettingsMsg("Enter your current password first.");
+    if (pw.length < 8) return setSettingsMsg("Use at least 8 characters for the new password.");
+    if (pw === oldPw) return setSettingsMsg("Choose a new password that is different from your current one.");
+    // prove it is really them: the current password must be correct before anything changes
+    const { error: wrong } = await supabase.auth.signInWithPassword({ email: user.email, password: oldPw });
+    if (wrong) return setSettingsMsg("Your current password is incorrect.");
+    const { error } = await supabase.auth.updateUser({ password: pw, current_password: oldPw });
     if (error) return setSettingsMsg(error.message);
     setPw("");
+    setOldPw("");
     setSettingsMsg("Password changed.");
   }
 
@@ -600,7 +607,9 @@ export default function Dashboard() {
                 <button className="dx-solid-btn">Save name</button>
               </form>
               <form className="dx-form" onSubmit={savePassword}>
-                <label>New password<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} minLength={8} autoComplete="new-password" placeholder="At least 8 characters" /></label>
+                <label>Current password<input type="password" value={oldPw} onChange={(e) => setOldPw(e.target.value)} autoComplete="current-password" placeholder="Your current password" required /></label>
+                <label>New password<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} minLength={8} autoComplete="new-password" placeholder="At least 8 characters" required /></label>
+                <p className="dx-help">Forgot it? Sign out, then use “Forgot password?” on the sign in page.</p>
                 <button className="dx-outline-btn">Change password</button>
               </form>
             </section>

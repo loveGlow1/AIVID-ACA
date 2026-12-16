@@ -41,7 +41,7 @@ export default function AuthForm() {
     if (!email) return setError("Enter your email first, then click “Forgot password?”.");
     if (!authConfigured) return setError("Authentication is not configured yet.");
     const { error } = await createClient().auth.resetPasswordForEmail(email, {
-      redirectTo: `${location.origin}/auth/callback?next=/dashboard`
+      redirectTo: `${location.origin}/auth/callback?next=/reset-password&flow=recovery`
     });
     if (error) return setError(error.message);
     setNotice("If that email has an account, a reset link is on its way.");
