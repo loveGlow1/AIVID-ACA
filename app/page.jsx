@@ -5,6 +5,7 @@ import { loadCatalogue, buildPlanCards } from "@/lib/plans";
 import TagIcon from "@/components/TagIcon";
 import PricingSection from "@/components/PricingSection";
 import Motion from "@/components/Motion";
+import { supportMailto } from "@/lib/support";
 import MotionThumb from "@/components/MotionThumb";
 
 export const revalidate = 60; // refresh published courses/packages every minute
@@ -202,7 +203,7 @@ export default async function Home() {
           <div>
             <h4>Support</h4>
             <a href="#footer">FAQs</a>
-            <a href="#footer">Contact Us</a>
+            <a href={supportMailto({ subject: "AI Video Academy enquiry" })}>Contact Us</a>
             <a href="#footer">Terms of Service</a>
             <a href="#footer">Privacy Policy</a>
           </div>

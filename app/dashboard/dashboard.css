@@ -339,3 +339,12 @@ a.dx-solid-btn, a.dx-outline-btn { text-decoration: none; }
 @media (max-width: 760px) { .dx-store-wide { grid-template-columns: 1fr; } .dx-store-wide-img { min-height: 170px; } }
 .dx-solid-btn.dx-off { white-space: nowrap; font-size: 12px; padding: 11px 14px; }
 .dx-store-buy > div { min-width: 0; }
+
+/* support card */
+.sup-card { max-width: 560px; margin-top: 20px; padding: 22px; background: #121212; border: 1px solid var(--border); border-radius: 12px; display: grid; gap: 16px; }
+.sup-addr { display: flex; align-items: center; gap: 14px; }
+.sup-addr svg { color: var(--green); flex-shrink: 0; }
+.sup-addr small { display: block; color: var(--muted); font-size: 12px; margin-bottom: 2px; }
+.sup-addr strong { font-size: 17px; word-break: break-all; }
+.sup-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.sup-tip { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }

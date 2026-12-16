@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { callPay, supportUrl } from "@/lib/payments";
+import { callPay } from "@/lib/payments";
+import { supportMailto } from "@/lib/support";
 
 export default function Welcome() {
   const router = useRouter();
@@ -12,6 +13,7 @@ export default function Welcome() {
   const reference = params.get("reference") || params.get("trxref");
   const [supabase] = useState(() => createClient());
   const ran = useRef(false);
+  const supportHref = supportMailto({ subject: "Payment help", body: `Hello, I need help with my payment.\n\nPayment reference: ${reference || "(not shown)"}\n` });
 
   // checking | pending | password | existing | claimed | expired | error
   const [phase, setPhase] = useState("checking");
@@ -74,7 +76,7 @@ export default function Welcome() {
             <h1>Waiting for confirmation</h1>
             <p className="auth-sub">{message || "Paystack is still confirming your payment. This usually takes a few seconds."}</p>
             <button className="btn btn-primary auth-submit" onClick={() => { setPhase("checking"); check(); }}>Check again</button>
-            <p className="auth-switch">Paid but still stuck? <a href={supportUrl}>Contact support</a> with reference <code>{reference}</code>.</p>
+            <p className="auth-switch">Paid but still stuck? <a href={supportHref}>Contact support</a> with reference <code>{reference}</code>.</p>
           </>
         )}
 
@@ -112,7 +114,7 @@ export default function Welcome() {
             <h1>Something went wrong</h1>
             <p className="auth-sub">{message}</p>
             <Link href="/login" className="btn btn-primary auth-submit">Go to sign in</Link>
-            <p className="auth-switch">Need help? <a href={supportUrl}>Contact support</a>{reference ? <> with reference <code>{reference}</code></> : null}.</p>
+            <p className="auth-switch">Need help? <a href={supportHref}>Contact support</a>{reference ? <> with reference <code>{reference}</code></> : null}.</p>
           </>
         )}
       </div>

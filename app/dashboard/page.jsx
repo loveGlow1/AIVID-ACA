@@ -8,7 +8,7 @@ import Icon from "@/components/Icon";
 import CoursePlayer from "@/components/CoursePlayer";
 import MotionThumb from "@/components/MotionThumb";
 import { useLive } from "@/lib/live";
-import { supportUrl } from "@/lib/payments";
+import SupportCard from "@/components/SupportCard";
 import { naira, fmtDate, daysLeft, isLifetime, thumbUrl, safeName, downloadPrivate, FALLBACK_THUMBS, titleCase, fmtTotal, LIFETIME_DAYS } from "@/lib/academy";
 import "./dashboard.css";
 
@@ -619,7 +619,7 @@ export default function Dashboard() {
               <span className="section-label">HELP</span>
               <h1 className="dx-h1">Support</h1>
               <p className="muted">Questions about a course or a payment? Contact support and quote your email and the payment reference below.</p>
-              <a className="dx-solid-btn" href={supportUrl}>Contact support</a>
+              <SupportCard accountEmail={user?.email} reference={orders.find((o) => o.status === "paid")?.reference} />
               <h3 className="dx-sub">Your details</h3>
               <div className="dx-file-list">
                 <div className="dx-file"><div><h3>Account email</h3><p>{user?.email}</p></div></div>

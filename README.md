@@ -50,4 +50,4 @@ Until the env vars are set, `/dashboard` stays locked and the forms show "Authen
 
 Edge Function secrets (Supabase -> Edge Functions -> Secrets): `PAYSTACK_SECRET_KEY`, `SITE_URL` (e.g. `https://aivid-aca.vercel.app`).
 Paystack dashboard -> Settings -> API Keys & Webhooks: set the webhook URL to `https://<project-ref>.supabase.co/functions/v1/academy-pay/webhook`.
-Optional: `NEXT_PUBLIC_SUPPORT_URL` (link used by "Contact support").
+Optional: `NEXT_PUBLIC_SUPPORT_EMAIL` (address behind every "Contact support" link; defaults to the owner email).
