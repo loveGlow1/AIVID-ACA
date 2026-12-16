@@ -7,7 +7,7 @@ import { callPay } from "@/lib/payments";
 import { naira, fmtTotal, LIFETIME_DAYS } from "@/lib/academy";
 
 /** Quick look at a course + its plan, with a one-click Paystack payment for signed-in students. */
-export default function QuickBuy({ supabase, course, offer, ready, img, lessons, planCourses, onClose }) {
+export default function QuickBuy({ supabase, course, offer, ready, img, lessons, noVideo, planCourses, onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const total = lessons.reduce((s, l) => s + (l.duration_seconds || 0), 0);
@@ -45,6 +45,7 @@ export default function QuickBuy({ supabase, course, offer, ready, img, lessons,
           {(course.outcomes || []).length > 0 && (
             <ul className="qb-list">{course.outcomes.slice(0, 4).map((o, i) => <li key={i}><Icon name="check" size={14} /> {o}</li>)}</ul>
           )}
+          {noVideo && <span className="dx-novideo"><Icon name="clock" size={12} /> No videos uploaded yet</span>}
           <div className="qb-meta">
             {lessons.length > 0 && <span><Icon name="list" size={14} /> {lessons.length} lesson{lessons.length === 1 ? "" : "s"}</span>}
             {total > 0 && <span><Icon name="clock" size={14} /> {fmtTotal(total)}</span>}

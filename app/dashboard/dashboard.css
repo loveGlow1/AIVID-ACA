@@ -403,3 +403,5 @@ a.dx-solid-btn, a.dx-outline-btn { text-decoration: none; }
 .qb-plan small{color:var(--muted);font-size:11px;letter-spacing:.08em}.qb-plan strong{display:block;font-size:16px}.qb-plan p{margin:4px 0 0;color:var(--muted);font-size:13px}
 .qb-plan b{font-family:var(--font-heading);font-size:26px;color:var(--green);white-space:nowrap}
 .qb-pay{margin-top:4px}.qb-more{text-align:center;color:var(--muted);font-size:14px;text-decoration:underline}.qb-fine{margin:0;text-align:center;color:var(--muted);font-size:12px}
+
+.dx-novideo{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin:2px 0 4px;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600;color:#f5c26b;background:rgba(245,194,107,.1);border:1px solid rgba(245,194,107,.35)}

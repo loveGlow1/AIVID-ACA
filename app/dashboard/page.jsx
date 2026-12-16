@@ -303,6 +303,10 @@ export default function Dashboard() {
     return Math.round((ls.filter((l) => progress[l.id]?.completed).length / ls.length) * 100);
   };
 
+  // a course with no uploaded video yet says so; the note disappears the moment a video is uploaded
+  const hasVideo = (c) => (lessonsByCourse[c.id] || []).some((l) => l.video_path);
+  const NoVideo = ({ c }) => (hasVideo(c) ? null : <span className="dx-novideo"><Icon name="clock" size={12} /> No videos uploaded yet</span>);
+
   const download = async (bucket, path, name) => {
     setDlMsg("");
     try { await downloadPrivate(supabase, bucket, path, name); }
@@ -356,6 +360,7 @@ export default function Dashboard() {
                   <div className="dx-store-body">
                     <h3>{c.title}</h3>
                     <p className="dx-clamp">{c.description}</p>
+                    <NoVideo c={c} />
                     <div className="dx-store-meta">
                       <span><Icon name="clock" size={14} /> {total > 0 ? fmtTotal(total) : "Lessons being added"}</span>
                       {ls.length > 0 && <span><Icon name="list" size={14} /> {ls.length} lesson{ls.length === 1 ? "" : "s"}</span>}
@@ -385,6 +390,7 @@ export default function Dashboard() {
                 <div className="dx-store-wide-body">
                   <h3>{c.title}</h3>
                   <p>Every course in one plan, with bonuses and lifetime access. The easiest way to get everything.</p>
+                  <NoVideo c={c} />
                   <div className="dx-store-buy">
                     <div>
                       <strong>{naira(o.price_ngn)}</strong>
@@ -406,7 +412,7 @@ export default function Dashboard() {
       {quick && (() => {
         const o = offers[quick.id];
         const names = o ? (o.scope === "all" ? courses : courses.filter((x) => packageLinks.some((l) => l.package_id === o.id && l.course_id === x.id))).map((x) => x.title) : [];
-        return <QuickBuy supabase={supabase} course={quick} offer={o} ready={!!o && readyIds.has(o.id)} img={thumbUrl(supabase, quick.thumbnail_path) || FALLBACK_THUMBS[quick.slug]} lessons={lessonsByCourse[quick.id] || []} planCourses={names} onClose={() => setQuick(null)} />;
+        return <QuickBuy supabase={supabase} course={quick} offer={o} ready={!!o && readyIds.has(o.id)} img={thumbUrl(supabase, quick.thumbnail_path) || FALLBACK_THUMBS[quick.slug]} lessons={lessonsByCourse[quick.id] || []} noVideo={!hasVideo(quick)} planCourses={names} onClose={() => setQuick(null)} />;
       })()}
       <aside className={sidebarOpen ? "dx-sidebar open" : "dx-sidebar"}>
         <Link href="/dashboard" className="brand dx-sbrand">
@@ -550,6 +556,7 @@ export default function Dashboard() {
                         <small className={a?.active ? "" : "dim"}>{status}</small>
                         <h3>{c.title}</h3>
                         <p className="dx-clamp">{c.description}</p>
+                        {!a && <NoVideo c={c} />}
                         {a?.active && (
                           <>
                             <div className="dx-progress-info"><span>{percent(c)}% completed</span><span>{(lessonsByCourse[c.id] || []).length} lessons</span></div>
