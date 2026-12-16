@@ -28,7 +28,7 @@ async function load(slug) {
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const d = await load(slug);
-  return { title: d ? `${d.course.title} — LearnStark AI Video Academy` : "Course — LearnStark AI Video Academy" };
+  return { title: d ? `${d.course.title} — Learn Stark AI Video Academy` : "Course — Learn Stark AI Video Academy" };
 }
 
 export default async function CoursePage({ params }) {
@@ -45,7 +45,7 @@ export default async function CoursePage({ params }) {
       <header className="navbar">
         <Link href="/" className="brand">
           <span className="brand-icon">▶</span>
-          <span>LearnStark Video<br />Academy</span>
+          <span>Learn Stark AI<br />Video Academy</span>
         </Link>
         <nav className="nav-links">
           <Link href="/">Home</Link>

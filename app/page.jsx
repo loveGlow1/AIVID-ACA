@@ -45,7 +45,7 @@ export default async function Home() {
       <header className="navbar">
         <Link href="/" className="brand">
           <span className="brand-icon">▶</span>
-          <span>LearnStark Video<br />Academy</span>
+          <span>Learn Stark AI<br />Video Academy</span>
         </Link>
 
         <nav className="nav-links">
@@ -190,7 +190,7 @@ export default async function Home() {
           <div>
             <div className="brand">
               <span className="brand-icon">▶</span>
-              <span>LearnStark Video<br />Academy</span>
+              <span>Learn Stark AI<br />Video Academy</span>
             </div>
             <p className="footer-tag">Learn. Create. Inspire.</p>
           </div>
@@ -203,7 +203,7 @@ export default async function Home() {
           <div>
             <h4>Support</h4>
             <a href="#footer">FAQs</a>
-            <a href={supportMailto({ subject: "LearnStark AI Video Academy enquiry" })}>Contact Us</a>
+            <a href={supportMailto({ subject: "Learn Stark AI Video Academy enquiry" })}>Contact Us</a>
             <a href="#footer">Terms of Service</a>
             <a href="#footer">Privacy Policy</a>
           </div>
@@ -215,7 +215,7 @@ export default async function Home() {
             </form>
           </div>
         </div>
-        <small>© 2026 LearnStark AI Video Academy. All rights reserved.</small>
+        <small>© 2026 Learn Stark AI Video Academy. All rights reserved.</small>
       </footer>
     </div>
   );

@@ -52,7 +52,7 @@ export default function AuthForm() {
       <div className="auth-glow" />
       <Link href="/" className="brand auth-brand">
         <span className="brand-icon">▶</span>
-        <span>LearnStark Video<br />Academy</span>
+        <span>Learn Stark AI<br />Video Academy</span>
       </Link>
 
       <div className="auth-card">

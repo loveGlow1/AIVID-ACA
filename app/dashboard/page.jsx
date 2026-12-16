@@ -405,7 +405,7 @@ export default function Dashboard() {
       <aside className={sidebarOpen ? "dx-sidebar open" : "dx-sidebar"}>
         <Link href="/dashboard" className="brand dx-sbrand">
           <span className="brand-icon">▶</span>
-          <span>LearnStark Video<br />Academy</span>
+          <span>Learn Stark AI<br />Video Academy</span>
         </Link>
         <nav>
           {MENU.map(([icon, label]) => (
