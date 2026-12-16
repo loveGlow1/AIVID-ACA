@@ -318,7 +318,7 @@ export default function Dashboard() {
   // one button for every storefront card: only plans with real video behind them can be bought
   const buyButton = (o) =>
     readyIds.has(o.id)
-      ? <Link href={`/checkout?kind=package&id=${o.id}`} className="dx-solid-btn" onClick={(e) => e.stopPropagation()}>Enrol Now</Link>
+      ? <Link href={`/checkout?kind=package&id=${o.id}`} className="dx-solid-btn" onClick={(e) => e.stopPropagation()}>Unlock Course →</Link>
       : <span className="dx-solid-btn dx-off" aria-disabled="true">Not on sale yet</span>;
 
   const Empty = (
@@ -405,7 +405,7 @@ export default function Dashboard() {
       <aside className={sidebarOpen ? "dx-sidebar open" : "dx-sidebar"}>
         <Link href="/dashboard" className="brand dx-sbrand">
           <span className="brand-icon">▶</span>
-          <span>AI Video<br />Academy</span>
+          <span>LearnStark Video<br />Academy</span>
         </Link>
         <nav>
           {MENU.map(([icon, label]) => (
@@ -560,7 +560,7 @@ export default function Dashboard() {
                         ) : (
                           offer && readyIds.has(offer.id)
                             ? <Link className="dx-solid-btn" href={`/checkout?kind=package&id=${offer.id}`} onClick={(e) => e.stopPropagation()}>{isBundle ? "Get Bundle" : "Unlock Course"} →</Link>
-                            : <Link className="dx-outline-btn" href={`/courses/${c.slug}`} onClick={(e) => e.stopPropagation()}>View course →</Link>
+                            : <Link className="dx-solid-btn" href={`/courses/${c.slug}`} onClick={(e) => e.stopPropagation()}>{isBundle ? "Get Bundle" : "Unlock Course"} →</Link>
                         )}
                       </div>
                     </article>

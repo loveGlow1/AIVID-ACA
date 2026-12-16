@@ -1,4 +1,4 @@
-// AI Video Academy payments: checkout, Paystack webhook, and post-payment claim.
+// LearnStark AI Video Academy payments: checkout, Paystack webhook, and post-payment claim.
 // Routes (all under /functions/v1/academy-pay):
 //   POST /checkout  { email, name, kind: "course"|"package", id }  -> { authorization_url, reference }
 //   POST /webhook   (Paystack, HMAC-SHA512 signed)                 -> fulfils the order

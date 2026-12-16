@@ -73,7 +73,7 @@ export default function CheckoutForm() {
       <div className="auth-glow" />
       <Link href="/" className="brand auth-brand">
         <span className="brand-icon">▶</span>
-        <span>AI Video<br />Academy</span>
+        <span>LearnStark Video<br />Academy</span>
       </Link>
 
       <div className="auth-card">

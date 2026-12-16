@@ -1,4 +1,4 @@
-# AI Video Academy
+# LearnStark AI Video Academy
 
 Premium black + neon-green one-page site for an AI video course platform. Next.js (App Router).
 

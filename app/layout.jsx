@@ -8,7 +8,7 @@ const heading = Hanken_Grotesk({ subsets: ["latin", "latin-ext"], variable: "--f
 const special = Doto({ subsets: ["latin"], variable: "--font-special", display: "swap" });
 
 export const metadata = {
-  title: "AI Video Academy — Master AI Video Creation Today",
+  title: "LearnStark AI Video Academy — Master AI Video Creation Today",
   description:
     "Learn to create stunning AI videos, cinematic stories and commercials with premium video tutorials, PDF guides and downloads.",
 };

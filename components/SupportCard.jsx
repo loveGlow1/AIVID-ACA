@@ -8,7 +8,7 @@ import { SUPPORT_EMAIL, supportMailto, supportGmail } from "@/lib/support";
 export default function SupportCard({ accountEmail, reference }) {
   const [copied, setCopied] = useState(false);
   const body = [
-    "Hello, I need help with AI Video Academy.",
+    "Hello, I need help with LearnStark AI Video Academy.",
     "",
     accountEmail ? `My account email: ${accountEmail}` : "",
     reference ? `Payment reference: ${reference}` : "",
@@ -16,7 +16,7 @@ export default function SupportCard({ accountEmail, reference }) {
     "What happened:",
     ""
   ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
-  const msg = { subject: "AI Video Academy support", body };
+  const msg = { subject: "LearnStark AI Video Academy support", body };
 
   async function copy() {
     try { await navigator.clipboard.writeText(SUPPORT_EMAIL); } catch { /* the address is shown on screen */ }

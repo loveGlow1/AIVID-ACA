@@ -4,7 +4,7 @@ import PricingSection from "@/components/PricingSection";
 import Motion from "@/components/Motion";
 
 export const revalidate = 60;
-export const metadata = { title: "Plans & pricing — AI Video Academy" };
+export const metadata = { title: "Plans & pricing — LearnStark AI Video Academy" };
 
 // Pricing for everyone, including signed-in students who want to renew or upgrade.
 export default async function Plans() {
@@ -16,7 +16,7 @@ export default async function Plans() {
       <header className="navbar">
         <Link href="/dashboard" className="brand">
           <span className="brand-icon">▶</span>
-          <span>AI Video<br />Academy</span>
+          <span>LearnStark Video<br />Academy</span>
         </Link>
         <nav className="nav-links">
           <Link href="/dashboard">My Library</Link>
