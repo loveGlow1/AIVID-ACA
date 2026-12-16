@@ -889,37 +889,73 @@ export default function Dashboard() {
           )}
 
           {!loading && activeTab === "Settings" && (
-            <section>
-              <span className="section-label">ACCOUNT</span>
-              <h1 className="dx-h1">Settings</h1>
-              {settingsMsg && <p className="dx-ok" role="status">{settingsMsg}</p>}
-              <div className="dx-photo">
-                <span className="dx-photo-img">{avatarUrl ? <img src={avatarUrl} alt="Your profile photo" /> : <b>{displayName[0]?.toUpperCase()}</b>}</span>
+            <section className="dx-set">
+              <header className="dx-dls-head">
+                <span className="dx-bill-icon">
+                  <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13a7.5 7.5 0 0 0 0-2l2-1.5-2-3.4-2.3.9a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.3-.9-2 3.4 2 1.5a7.5 7.5 0 0 0 0 2l-2 1.5 2 3.4 2.3-.9a7.6 7.6 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 1.7-1l2.3.9 2-3.4z"} /></svg>
+                </span>
+                <span className="dx-bill-sep" aria-hidden="true" />
                 <div>
-                  <h3>Profile photo</h3>
-                  <p>A square picture works best. JPG, PNG or WebP.</p>
+                  <span className="dx-bill-eyebrow">Account</span>
+                  <h1 className="dx-h1">Settings</h1>
+                  <p className="muted">Manage your profile, photo, password and offline lessons.</p>
+                </div>
+              </header>
+              {settingsMsg && <p className="dx-ok" role="status">{settingsMsg}</p>}
+
+              <div className="dx-set-grid">
+                <div className="dx-set-card">
+                  <h3><Icon name="users" size={18} /> Profile</h3>
+                  <div className="dx-photo">
+                    <span className="dx-photo-img">{avatarUrl ? <img src={avatarUrl} alt="Your profile photo" /> : <b>{displayName[0]?.toUpperCase()}</b>}</span>
+                    <div>
+                      <strong>Profile photo</strong>
+                      <p>A square picture works best. JPG, PNG or WebP.</p>
+                      <div className="dx-photo-actions">
+                        <label className="dx-dl-btn dx-photo-pick" aria-disabled={avatarBusy}>
+                          {avatarBusy ? "Uploading…" : avatarUrl ? "Change photo" : "Upload photo"}
+                          <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={avatarBusy} onChange={(e) => { uploadAvatar(e.target.files[0]); e.target.value = ""; }} />
+                        </label>
+                        {avatarUrl && <button type="button" className="dx-dl-btn ghost" disabled={avatarBusy} onClick={removeAvatar}>Remove</button>}
+                      </div>
+                    </div>
+                  </div>
+                  <form className="dx-set-form" onSubmit={saveName}>
+                    <label>Your name<input value={nameDraft || displayName} onChange={(e) => setNameDraft(e.target.value)} maxLength={80} /></label>
+                    <label>Email<input value={user?.email || ""} readOnly aria-readonly="true" /></label>
+                    <button className="dx-dl-btn">Save name</button>
+                  </form>
+                </div>
+
+                <div className="dx-set-card">
+                  <h3><Icon name="shield" size={18} /> Security</h3>
+                  <form className="dx-set-form" onSubmit={savePassword}>
+                    <label>Current password<input type="password" value={oldPw} onChange={(e) => setOldPw(e.target.value)} autoComplete="current-password" placeholder="Your current password" required /></label>
+                    <label>New password<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} minLength={8} autoComplete="new-password" placeholder="At least 8 characters" required /></label>
+                    <p className="dx-help">Forgot it? Sign out, then use “Forgot password?” on the sign in page.</p>
+                    <button className="dx-dl-btn">Change password</button>
+                  </form>
+                </div>
+
+                <div className="dx-set-card">
+                  <h3><Icon name="download" size={18} /> Offline lessons</h3>
+                  <p className="dx-set-note">Lessons you save for offline are kept on this device and play without internet until your access ends.</p>
+                  <div className="dx-set-stat"><b>{offlineList.length}</b><span>lesson{offlineList.length === 1 ? "" : "s"} saved on this device</span></div>
                   <div className="dx-photo-actions">
-                    <label className="dx-solid-btn dx-photo-pick" aria-disabled={avatarBusy}>
-                      {avatarBusy ? "Uploading…" : avatarUrl ? "Change photo" : "Upload photo"}
-                      <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={avatarBusy} onChange={(e) => { uploadAvatar(e.target.files[0]); e.target.value = ""; }} />
-                    </label>
-                    {avatarUrl && <button type="button" className="dx-outline-btn" disabled={avatarBusy} onClick={removeAvatar}>Remove</button>}
+                    <button type="button" className="dx-dl-btn ghost" onClick={() => go("Downloads")}>View downloads</button>
+                    <button type="button" className="dx-dl-btn ghost" onClick={clearOffline} disabled={offlineList.length === 0}><Icon name="trash" size={16} /> Clear all</button>
+                  </div>
+                </div>
+
+                <div className="dx-set-card">
+                  <h3><Icon name="headset" size={18} /> Help</h3>
+                  <p className="dx-set-note">Questions about a course or a payment? Our team replies within 2 working days.</p>
+                  <div className="dx-photo-actions">
+                    <button type="button" className="dx-dl-btn" onClick={() => go("Support")}>Contact support</button>
+                    <button type="button" className="dx-dl-btn ghost" onClick={() => go("Purchases")}>My purchases</button>
                   </div>
                 </div>
               </div>
-              <div className="dx-file-list">
-                <div className="dx-file"><div><h3>Email</h3><p>{user?.email}</p></div></div>
-              </div>
-              <form className="dx-form" onSubmit={saveName}>
-                <label>Your name<input value={nameDraft || displayName} onChange={(e) => setNameDraft(e.target.value)} maxLength={80} /></label>
-                <button className="dx-solid-btn">Save name</button>
-              </form>
-              <form className="dx-form" onSubmit={savePassword}>
-                <label>Current password<input type="password" value={oldPw} onChange={(e) => setOldPw(e.target.value)} autoComplete="current-password" placeholder="Your current password" required /></label>
-                <label>New password<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} minLength={8} autoComplete="new-password" placeholder="At least 8 characters" required /></label>
-                <p className="dx-help">Forgot it? Sign out, then use “Forgot password?” on the sign in page.</p>
-                <button className="dx-outline-btn">Change password</button>
-              </form>
             </section>
           )}
         </main>

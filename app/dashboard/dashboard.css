@@ -584,3 +584,22 @@ a.dx-solid-btn, a.dx-outline-btn { text-decoration: none; }
 .dx-dls-empty h3 { margin: 6px 0 0; color: #fff; } .dx-dls-empty p { margin: 0; color: var(--muted); max-width: 420px; }
 @media (max-width: 1000px) { .dx-dls-row { flex-wrap: wrap; } .dx-dls-info { flex-basis: calc(100% - 220px); } .dx-dls-actions { width: 100%; justify-content: flex-end; flex-wrap: wrap; } }
 @media (max-width: 560px) { .dx-dls-thumb { width: 100%; } .dx-dls-info { flex-basis: 100%; } .dx-dls-actions .dx-dl-btn { flex: 1; padding: 11px 12px; } .dx-dls-head { gap: 12px; } .dx-dls-art { width: 72px; } .dx-dls-head .dx-bill-sep { display: none; } .dx-dls-foot { flex-wrap: wrap; } }
+
+/* ===== Settings: same green-glass look ===== */
+.dx-set .dx-bill-icon { width: 92px; height: 92px; border-radius: 26px; }
+.dx-set-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.dx-set-card { padding: 20px; border-radius: 22px; border: 1px solid rgba(88,225,127,.3); background: linear-gradient(160deg, rgba(88,225,127,.09), rgba(5,12,8,.9) 58%), #060a07; box-shadow: inset 0 1px 0 rgba(255,255,255,.1), inset 0 0 22px rgba(88,225,127,.05), 0 0 18px rgba(88,225,127,.07); display: grid; gap: 14px; }
+.dx-set-card h3 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 18px; }
+.dx-set-card h3 svg { color: #3ee27f; filter: drop-shadow(0 0 6px rgba(62,226,127,.6)); }
+.dx-set-note { margin: 0; color: #b6bdc9; font-size: 14px; line-height: 1.6; }
+.dx-set-form { display: grid; gap: 12px; }
+.dx-set-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: #d4dae3; }
+.dx-set-form input { width: 100%; background: #040705; border: 1px solid rgba(203,213,225,.2); border-radius: 12px; color: #fff; font: inherit; font-size: 14px; padding: 12px 14px; }
+.dx-set-form input:focus { outline: none; border-color: #58E17F; box-shadow: 0 0 0 3px rgba(88,225,127,.12); }
+.dx-set-form input[readonly] { color: #98a1af; }
+.dx-set-form .dx-dl-btn { justify-self: start; }
+.dx-set-stat { display: flex; align-items: baseline; gap: 10px; } .dx-set-stat b { font-size: 34px; font-family: var(--font-heading); color: #58E17F; } .dx-set-stat span { color: #b6bdc9; font-size: 14px; }
+.dx-set .dx-photo { margin: 0; max-width: none; padding: 0; border: 0; background: none; }
+.dx-set .dx-photo p { margin: 2px 0 10px; }
+.dx-set .dx-photo-pick { cursor: pointer; }
+@media (max-width: 900px) { .dx-set-grid { grid-template-columns: 1fr; } }
