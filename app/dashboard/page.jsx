@@ -10,7 +10,7 @@ import MotionThumb from "@/components/MotionThumb";
 import { useLive } from "@/lib/live";
 import QuickBuy from "@/components/QuickBuy";
 import { listOffline, removeOffline } from "@/lib/offline";
-import SupportCard from "@/components/SupportCard";
+import SupportCenter from "@/components/SupportCenter";
 import { naira, fmtDate, daysLeft, isLifetime, thumbUrl, safeName, downloadPrivate, FALLBACK_THUMBS, titleCase, fmtTotal, LIFETIME_DAYS, squareAvatar } from "@/lib/academy";
 import "./dashboard.css";
 import Brand from "@/components/Logo";
@@ -869,22 +869,22 @@ export default function Dashboard() {
           })()}
 
           {!loading && activeTab === "Support" && (
-            <section>
-              <span className="section-label">HELP</span>
-              <h1 className="dx-h1">Support</h1>
-              <p className="muted">Questions about a course or a payment? Contact support and quote your email and the payment reference below.</p>
-              <SupportCard accountEmail={user?.email} reference={orders.find((o) => o.status === "paid")?.reference} />
-              <h3 className="dx-sub">Your details</h3>
-              <div className="dx-file-list">
-                <div className="dx-file"><div><h3>Account email</h3><p>{user?.email}</p></div></div>
-                {orders.filter((o) => o.status === "paid").slice(0, 5).map((o) => (
-                  <div className="dx-file" key={o.id}>
-                    <div><h3>{o.kind === "package" ? packageNames[o.package_id] || "Plan" : "Course"} · {naira(o.amount_ngn)}</h3><p className="dx-ref">ref {o.reference}</p></div>
-                    <span className="dx-pill ok">Paid</span>
-                  </div>
-                ))}
-                {orders.filter((o) => o.status === "paid").length === 0 && <p className="muted">No payments yet.</p>}
-              </div>
+            <section className="dx-set">
+              <header className="dx-dls-head">
+                <span className="dx-bill-icon">
+                  <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><path d="M4 14h3v5H4zM17 14h3v5h-3z" /><path d="M20 19c0 2-2 3-5 3" /></svg>
+                </span>
+                <span className="dx-bill-sep" aria-hidden="true" />
+                <div>
+                  <span className="dx-bill-eyebrow">Help</span>
+                  <h1 className="dx-h1">Support</h1>
+                  <p className="muted">Questions about a course or a payment? We reply within 2 working days.</p>
+                </div>
+              </header>
+              <SupportCenter
+                accountEmail={user?.email}
+                payments={orders.filter((o) => o.status === "paid").slice(0, 8).map((o) => ({ ...o, title: o.kind === "package" ? packageNames[o.package_id] || "Plan" : "Course" }))}
+              />
             </section>
           )}
 
