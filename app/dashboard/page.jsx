@@ -185,6 +185,12 @@ export default function Dashboard() {
   }, []);
 
   // cheapest plan that unlocks each course (what the storefront sells)
+  // storefront order: Beginner -> Intermediate -> Advanced, the all-in-one bundle (no level) last
+  const featured = useMemo(() => {
+    const rank = { Beginner: 0, Intermediate: 1, Advanced: 2 };
+    return [...courses].sort((x, y) => (rank[x.level] ?? 9) - (rank[y.level] ?? 9) || (x.price_ngn || 0) - (y.price_ngn || 0));
+  }, [courses]);
+
   const offers = useMemo(() => {
     const m = {};
     courses.forEach((c) => {
@@ -522,7 +528,7 @@ export default function Dashboard() {
               <p className="muted">Everything on the academy, with your own access shown on each course.</p>
               {courses.length === 0 && <p className="muted">New courses are on the way.</p>}
               <div className="dx-course-grid">
-                {courses.map((c) => {
+                {featured.map((c) => {
                   const a = accessByCourse[c.id];
                   const img = thumbUrl(supabase, c.thumbnail_path) || FALLBACK_THUMBS[c.slug];
                   const offer = offers[c.id];
