@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Icon from "@/components/Icon";
 import CoursePlayer from "@/components/CoursePlayer";
+import MotionThumb from "@/components/MotionThumb";
 import { useLive } from "@/lib/live";
 import { supportUrl } from "@/lib/payments";
 import { naira, fmtDate, daysLeft, isLifetime, thumbUrl, safeName, downloadPrivate, FALLBACK_THUMBS, titleCase, fmtTotal, LIFETIME_DAYS } from "@/lib/academy";
@@ -288,7 +289,7 @@ export default function Dashboard() {
               return (
                 <article className="dx-store-card" key={c.id}>
                   <div className="dx-store-img">
-                    {img ? <img src={img} alt={c.title} /> : <div className="dx-course-ph"><Icon name="play" size={30} /></div>}
+                    {img ? <MotionThumb src={img} alt={c.title} shape="wide" /> : <div className="dx-course-ph"><Icon name="play" size={30} /></div>}
                     {c.level && <span className="dx-level">{c.level}</span>}
                   </div>
                   <div className="dx-store-body">
@@ -449,7 +450,7 @@ export default function Dashboard() {
                   return (
                     <article className="dx-course" key={c.id}>
                       <div className="dx-course-imgwrap">
-                        {img ? <img src={img} alt={c.title} /> : <div className="dx-course-ph"><Icon name="play" size={30} /></div>}
+                        {img ? <MotionThumb src={img} alt={c.title} shape="wide" /> : <div className="dx-course-ph"><Icon name="play" size={30} /></div>}
                         {c.level && <span className="dx-level">{c.level}</span>}
                       </div>
                       <div className="dx-course-body">
@@ -485,7 +486,7 @@ export default function Dashboard() {
                   const img = thumbUrl(supabase, c.thumbnail_path) || FALLBACK_THUMBS[c.slug];
                   return (
                     <article className="dx-course" key={c.id}>
-                      {img ? <img src={img} alt={c.title} /> : <div className="dx-course-ph"><Icon name="play" size={30} /></div>}
+                      <div className="dx-course-imgwrap">{img ? <MotionThumb src={img} alt={c.title} shape="wide" /> : <div className="dx-course-ph"><Icon name="play" size={30} /></div>}</div>
                       <div className="dx-course-body">
                         <small>{a.active ? (isLifetime(a.expiresAt) ? "LIFETIME ACCESS" : `${daysLeft(a.expiresAt)} DAYS LEFT`) : "ACCESS ENDED"}</small>
                         <h3>{c.title}</h3>

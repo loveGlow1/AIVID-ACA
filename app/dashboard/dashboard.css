@@ -307,3 +307,9 @@ a.dx-solid-btn, a.dx-outline-btn { text-decoration: none; }
   .dx-empty-card { padding: 32px 22px; }
 }
 @media (max-width: 640px) { .dx-store-grid { grid-template-columns: 1fr; } .dx-search { display: none; } .dx-topbrand { margin-right: auto; } }
+
+/* motion thumbnails inside dashboard cards */
+.dx-course-imgwrap, .dx-store-img { overflow: hidden; }
+.dx-course video, .dx-course-imgwrap video { width: 100%; height: 150px; object-fit: cover; display: block; }
+.dx-store-img video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dx-store-card:hover .mt-video, .dx-course:hover .mt-video { transform: scale(1.06); }

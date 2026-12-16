@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { publicClient } from "@/lib/supabase/public";
+import MotionThumb from "@/components/MotionThumb";
 import { naira, fmtDuration, fmtTotal, LIFETIME_DAYS, FALLBACK_THUMBS } from "@/lib/academy";
 
 export const revalidate = 60;
@@ -62,7 +63,7 @@ export default async function CoursePage({ params }) {
         <h1>{course.title}</h1>
         {course.description && <p className="cp-desc">{course.description}</p>}
 
-        {!previewUrl && cover && <img className="cp-cover" src={cover} alt={course.title} />}
+        {!previewUrl && cover && <div className="cp-cover"><MotionThumb src={cover} alt={course.title} shape="wide" /></div>}
 
         {previewUrl && (
           <section className="cp-block">

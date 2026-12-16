@@ -5,6 +5,7 @@ import { loadCatalogue, buildPlanCards } from "@/lib/plans";
 import TagIcon from "@/components/TagIcon";
 import PricingSection from "@/components/PricingSection";
 import Motion from "@/components/Motion";
+import MotionThumb from "@/components/MotionThumb";
 
 export const revalidate = 60; // refresh published courses/packages every minute
 
@@ -110,7 +111,7 @@ export default async function Home() {
           <div className="photo-grid">
             {categories.map((c, i) => (
               <a href="#courses" className="photo-card" key={c.title} data-reveal style={{ "--d": `${i * 70}ms` }}>
-                <img src={c.image} alt={c.title} />
+                <MotionThumb src={c.image} alt={c.title} shape="tall" delay={i * 1.5} />
                 <div className="photo-card-text">
                   <h3>{c.title}</h3>
                   <p>{c.desc}</p>
@@ -136,7 +137,7 @@ export default async function Home() {
               return (
               <article className="course-card" key={course.title} data-reveal style={{ "--d": `${i * 120}ms` }}>
                 <div className="course-image">
-                  <img src={course.image} alt={course.title} />
+                  <MotionThumb src={course.image} alt={course.title} shape="wide" delay={i * 2} />
                   <span className="course-tag"><TagIcon name={course.tagIcon} />{course.tag}</span>
                   <span className="course-doc" aria-hidden="true">▤</span>
                   <span className="play-button">▶</span>

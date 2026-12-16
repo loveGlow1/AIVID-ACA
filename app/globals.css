@@ -1095,3 +1095,12 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
   outline: 2px solid var(--green); outline-offset: 2px; border-radius: 8px;
 }
 button:focus:not(:focus-visible) { outline: none; }
+
+/* ===== MOTION THUMBNAILS ===== */
+.mt-video, .mt-still { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mt-video { transition: transform .8s cubic-bezier(.2,.7,.2,1); background: #0a0a0a; }
+.course-card:hover .mt-video, .photo-card:hover .mt-video { transform: scale(1.08); }
+@keyframes kenburnsLoop { from { transform: scale(1.04) translate(0, 0); } to { transform: scale(1.17) translate(-2.5%, -2%); } }
+.mt-kb { animation: kenburnsLoop 14s ease-in-out infinite alternate; transform-origin: 50% 50%; }
+.cp-cover { overflow: hidden; }
+.cp-cover .mt-video, .cp-cover .mt-still { height: 100%; }
