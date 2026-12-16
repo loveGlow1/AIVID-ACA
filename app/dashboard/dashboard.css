@@ -680,3 +680,7 @@ a.dx-solid-btn, a.dx-outline-btn { text-decoration: none; }
 .dx-set-grid > *, .dx-set-card, .dx-sup-msgs, .dx-sup-msg, .dx-sup-pay, .dx-sup-pay label { min-width: 0; }
 .dx-sup-msg small, .dx-sup-msg p, .dx-sup-pay small, .dx-sup-pay strong, .dx-sup-addr strong, .dx-sup-row strong, .dx-dls-info h3, .dx-dls-info p { overflow-wrap: anywhere; word-break: break-word; }
 .dx-sup-msg-top { flex-wrap: wrap; }
+
+/* smooth scrolling: solid bars instead of live blur behind them */
+.dx-topbar { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(10,10,10,.98); }
+.dx-bill-empty::before, .dx-bill-empty::after { filter: none; }

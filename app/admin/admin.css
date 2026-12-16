@@ -174,3 +174,5 @@ a.adm-act { text-decoration: none; }
 .adm-queue li { min-width: 0; }
 .adm-queue .q-main small { overflow-wrap: anywhere; }
 @media (max-width: 560px) { .adm-row-main { gap: 8px; } .adm-row-main .adm-b { max-width: 100%; } }
+
+.adm-tabs { backdrop-filter: none; -webkit-backdrop-filter: none; background: #121513; }
