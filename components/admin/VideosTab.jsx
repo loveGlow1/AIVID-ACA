@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "@/components/Icon";
-import { fmtDuration, fmtTotal, safeName, uploadWithProgress, readVideoDuration } from "@/lib/academy";
+import { fmtDuration, fmtTotal, safeName, uploadWithProgress, readVideoDuration, MAX_VIDEO_MINUTES, MAX_VIDEO_SECONDS } from "@/lib/academy";
 
 const MB = 1048576;
 const prettyTitle = (name) => name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().replace(/^\w/, (c) => c.toUpperCase());
@@ -109,7 +109,7 @@ export default function VideosTab({ ctx }) {
   useEffect(() => { setFirstPreview(!hasPreview); setQueue([]); }, [courseId]); // eslint-disable-line
 
   const fail = (e) => say(e.message || String(e), "error");
-  const failUpload = (e) => say(`${e.message || e}. (The Free Supabase plan only accepts files up to 50 MB.)`, "error");
+  const failUpload = (e) => say(e.message || String(e), "error");
 
   // ---------- adding videos (one or many at once) ----------
   function addToQueue(fileList) {
@@ -130,6 +130,7 @@ export default function VideosTab({ ctx }) {
       try {
         const id = crypto.randomUUID();
         const duration = await readVideoDuration(item.file);
+        if (duration > MAX_VIDEO_SECONDS) throw new Error(`This video is ${Math.round(duration / 60)} minutes long. Videos can be up to ${MAX_VIDEO_MINUTES} minutes. Split it into two lessons`);
         const path = `${courseId}/${id}/${safeName(item.file.name)}`;
         await uploadWithProgress(supabase, "academy-videos", path, item.file, (pct) => patchQ(item.key, { pct }));
         pos += 1;
@@ -195,6 +196,7 @@ export default function VideosTab({ ctx }) {
       setBusy(true); setReplacePct(0);
       try {
         const duration = await readVideoDuration(file);
+        if (duration > MAX_VIDEO_SECONDS) throw new Error(`This video is ${Math.round(duration / 60)} minutes long. Videos can be up to ${MAX_VIDEO_MINUTES} minutes. Split it into two lessons`);
         const path = `${l.course_id}/${l.id}/${Date.now()}-${safeName(file.name)}`;
         await uploadWithProgress(supabase, "academy-videos", path, file, setReplacePct);
         const { error } = await supabase.from("academy_lessons").update({ video_path: path, duration_seconds: duration }).eq("id", l.id);
@@ -305,7 +307,7 @@ export default function VideosTab({ ctx }) {
             >
               <Icon name="upload" size={28} />
               <strong>Drop videos here, or click to choose</strong>
-              <span>You can pick several at once. Each becomes a lesson, in the order you add them.</span>
+              <span>Up to {MAX_VIDEO_MINUTES} minutes per video. Pick several at once; each becomes a lesson, in the order you add them.</span>
               <input type="file" accept="video/*" multiple hidden onChange={(e) => { addToQueue(e.target.files); e.target.value = ""; }} />
             </label>
 
@@ -318,7 +320,7 @@ export default function VideosTab({ ctx }) {
                         <input value={q.title} disabled={q.status !== "ready" && q.status !== "error"} onChange={(e) => patchQ(q.key, { title: e.target.value })} aria-label="Lesson title" />
                         <small>{q.file.name} · {size(q.file.size)}{q.file.size > 50 * MB && q.status === "ready" ? " · over 50 MB, may be refused on the Free plan" : ""}</small>
                         {q.status === "uploading" && <div className="dx-progress"><div style={{ width: `${q.pct * 100}%` }} /></div>}
-                        {q.error && <small className="q-err">{q.error}. (Free plan limit: 50 MB per file.)</small>}
+                        {q.error && <small className="q-err">{q.error}.</small>}
                       </div>
                       <span className="q-state">
                         {q.status === "ready" && "Ready"}
