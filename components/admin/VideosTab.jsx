@@ -38,7 +38,18 @@ function LessonRow({ l, i, total, plans, tierIds, busy, ops, pdfStats }) {
   const planNames = plans.filter((p) => tierIds.includes(p.id)).map((p) => p.title);
   return (
     <li className={`adm-lesson ${l.video_path ? "" : "novid"}`}>
-      <div className="adm-lesson-num">{i + 1}</div>
+      <div className="adm-lesson-numwrap" title="Type a number and press Enter to move this episode there">
+        <input
+          className="adm-lesson-num"
+          type="number" min={1} max={total}
+          key={`${l.id}-${i}`}
+          defaultValue={i + 1}
+          aria-label={`Episode number for ${l.title}`}
+          onBlur={(e) => { const n = parseInt(e.target.value, 10); if (n && n !== i + 1) ops.setNumber(l, n); else e.target.value = i + 1; }}
+          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+        />
+        <small>Ep</small>
+      </div>
       <div className="adm-lesson-body">
         <div className="adm-lesson-top">
           <input
@@ -99,7 +110,7 @@ export default function VideosTab({ ctx }) {
 
   useEffect(() => { if (!courseId && courses.length) setCourseId(courses[0].id); }, [courses, courseId]);
   const course = courses.find((c) => c.id === courseId);
-  const cl = useMemo(() => lessons.filter((l) => l.course_id === courseId), [lessons, courseId]);
+  const cl = useMemo(() => lessons.filter((l) => l.course_id === courseId).sort((a, b) => (a.position - b.position) || String(a.created_at).localeCompare(String(b.created_at))), [lessons, courseId]);
   const cFiles = files.filter((f) => f.course_id === courseId);
   const plans = packages.filter((p) => p.scope === "all" || pkgCourses.some((x) => x.package_id === p.id && x.course_id === courseId));
   const tiersOf = (id) => tiers.filter((t) => t.lesson_id === id).map((t) => t.package_id);
@@ -111,6 +122,15 @@ export default function VideosTab({ ctx }) {
   const withVideo = cl.filter((l) => l.video_path);
   const totalSecs = cl.reduce((s, l) => s + (l.duration_seconds || 0), 0);
   const hasPreview = cl.some((l) => l.is_preview && l.video_path);
+  // if numbering ever has gaps or repeats (for example after a lesson was removed), tidy it back to 1, 2, 3… on its own
+  const tidying = useRef(false);
+  useEffect(() => {
+    if (!courseId || tidying.current || running.current || cl.length === 0) return;
+    if (cl.every((l, i) => l.position === i + 1)) return;
+    tidying.current = true;
+    saveOrder(cl).finally(() => { tidying.current = false; });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cl, courseId]);
   useEffect(() => { setFirstPreview(!hasPreview); setQueue([]); }, [courseId]); // eslint-disable-line
 
   const fail = (e) => say(e.message || String(e), "error");
@@ -164,8 +184,30 @@ export default function VideosTab({ ctx }) {
     setTimeout(() => setQueue((q) => q.filter((x) => x.status !== "done")), 2500);
   }
 
+  // keep episode numbers exactly 1, 2, 3… with no gaps or repeats
+  async function saveOrder(ordered) {
+    const changes = ordered.map((l, i) => ({ l, pos: i + 1 })).filter((x) => x.l.position !== x.pos);
+    const results = await Promise.all(changes.map((x) => supabase.from("academy_lessons").update({ position: x.pos }).eq("id", x.l.id)));
+    const bad = results.find((r) => r.error);
+    if (bad) fail(bad.error);
+    await reload();
+    return !bad;
+  }
+  const byPosition = (list) => [...list].sort((a, b) => (a.position - b.position) || String(a.created_at).localeCompare(String(b.created_at)));
+
   // ---------- one lesson ----------
   const ops = {
+    async setNumber(l, n) {
+      const list = byPosition(cl).filter((x) => x.id !== l.id);
+      const at = Math.min(Math.max(n, 1), list.length + 1) - 1;
+      list.splice(at, 0, l);
+      if (await saveOrder(list)) say(`“${l.title}” is now episode ${at + 1}. The others were renumbered.`);
+    },
+    async sortByTitle() {
+      const list = [...cl].sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: "base" }));
+      if (await saveOrder(list)) say("Episodes ordered by title (Ep 1, Ep 2, Ep 10…) and renumbered 1, 2, 3.");
+    },
+    async tidy() { if (await saveOrder(byPosition(cl))) say("Numbering tidied: 1, 2, 3…"); },
     play: (l) => setPlaying(l),
     async rename(l, title) {
       const { error } = await supabase.from("academy_lessons").update({ title }).eq("id", l.id);
@@ -231,7 +273,7 @@ export default function VideosTab({ ctx }) {
       if (l.video_path) await supabase.storage.from("academy-videos").remove([l.video_path]);
       if (l.pdf_path) await supabase.storage.from("academy-files").remove([l.pdf_path]);
       const { error } = await supabase.from("academy_lessons").delete().eq("id", l.id);
-      error ? fail(error) : say("Lesson deleted.");
+      if (error) fail(error); else { say("Lesson deleted. Episodes renumbered."); await saveOrder(byPosition(cl.filter((x) => x.id !== l.id))); return; }
       reload();
     },
     async addPdf(l, file) {
@@ -362,7 +404,11 @@ export default function VideosTab({ ctx }) {
           </section>
 
           <section className="adm-card">
-            <h2>Lessons <small>{course.title}</small></h2>
+            <div className="adm-card-head">
+              <h2>Lessons <small>{course.title}</small></h2>
+              {cl.length > 1 && <button type="button" className="adm-act" onClick={ops.sortByTitle} title="Puts Ep 1, Ep 2, Ep 3… in order by their titles">Sort by title</button>}
+            </div>
+            {cl.length > 0 && <p className="muted adm-hint">Episode order is the number on the left. Type a new number and press Enter to move an episode, or use ↑ ↓.</p>}
             {replacePct !== null && <div className="adm-upload"><span>Uploading replacement… {Math.round(replacePct * 100)}%</span><div className="dx-progress"><div style={{ width: `${replacePct * 100}%` }} /></div></div>}
             {cl.length === 0 ? <p className="muted">No lessons yet. Add your first video above.</p> : (
               <ol className="adm-lessons">
