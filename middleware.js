@@ -46,6 +46,11 @@ export async function middleware(request) {
     to.search = `?next=${encodeURIComponent(pathname)}`;
     return NextResponse.redirect(to);
   }
+  // /admin is checked on the server: only a user whose ID is in academy_admins gets the page at all (everyone else sees a 404)
+  if (pathname.startsWith("/admin") && user) {
+    const { data: admin } = await supabase.from("academy_admins").select("user_id").eq("user_id", user.id).maybeSingle();
+    if (!admin) return NextResponse.rewrite(new URL("/not-found", request.url), { status: 404 });
+  }
   if ((isAuthPage || isHome) && user) {
     const to = request.nextUrl.clone();
     to.pathname = "/dashboard";
