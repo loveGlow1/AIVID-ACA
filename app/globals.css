@@ -1104,3 +1104,36 @@ button:focus:not(:focus-visible) { outline: none; }
 .mt-kb { animation: kenburnsLoop 14s ease-in-out infinite alternate; transform-origin: 50% 50%; }
 .cp-cover { overflow: hidden; }
 .cp-cover .mt-video, .cp-cover .mt-still { height: 100%; }
+
+/* ===== CURSOR MOTION: buttons and feature items ===== */
+.btn, .dx-solid-btn, .dx-outline-btn { --mx: 50%; --my: 50%; --tx: 0px; --ty: 0px; }
+.dx-solid-btn, .dx-outline-btn { position: relative; overflow: hidden; }
+.btn { transform: translate(var(--tx), var(--ty)); transition: transform .28s cubic-bezier(.2,.7,.2,1), box-shadow .3s, background .25s, border-color .25s, color .25s; }
+.btn:hover { transform: translate(var(--tx), calc(var(--ty) - 3px)); }
+/* a soft light that follows the cursor */
+.btn::before, .dx-solid-btn::before, .dx-outline-btn::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s;
+  background: radial-gradient(110px circle at var(--mx) var(--my), rgba(255,255,255,.55), transparent 65%);
+}
+.btn-outline::before, .dx-outline-btn::before { background: radial-gradient(120px circle at var(--mx) var(--my), rgba(142,240,138,.32), transparent 65%); }
+.btn:hover::before, .dx-solid-btn:hover::before, .dx-outline-btn:hover::before { opacity: 1; }
+.btn-primary:hover, .dx-solid-btn:hover { box-shadow: 0 12px 34px rgba(142,240,138,.38); }
+.btn-outline:hover, .dx-outline-btn:hover { border-color: var(--green); box-shadow: 0 0 0 1px rgba(142,240,138,.45), 0 10px 30px rgba(142,240,138,.16); }
+/* arrow nudges forward, play icon pulses */
+.btn .arr { display: inline-block; margin-left: 6px; transition: transform .3s cubic-bezier(.2,.7,.2,1); }
+.btn:hover .arr { transform: translateX(6px); }
+.btn .ico { display: inline-block; margin-right: 4px; transition: transform .3s, color .3s; }
+.btn:hover .ico { color: var(--green); animation: playPulse .9s ease-in-out infinite; }
+@keyframes playPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.35); } }
+
+/* feature row: each item lifts and its icon pops */
+.hero-feature { padding: 8px 12px; margin: -8px -12px; border-radius: 12px; transition: transform .3s cubic-bezier(.2,.7,.2,1), background .3s; cursor: default; }
+.hero-feature > span { display: inline-block; transition: color .3s, filter .3s; }
+.hero-feature strong { transition: color .3s; }
+.hero-feature:hover { transform: translateY(-4px); background: rgba(142,240,138,.07); }
+.hero-feature:hover > span { animation: iconPop .65s cubic-bezier(.2,.7,.2,1); filter: drop-shadow(0 0 8px rgba(142,240,138,.65)); }
+.hero-feature:hover strong { color: var(--green); }
+@keyframes iconPop { 0% { transform: scale(1) rotate(0); } 30% { transform: scale(1.4) rotate(-14deg); } 60% { transform: scale(.95) rotate(8deg); } 100% { transform: scale(1.12) rotate(0); } }
+/* keep the cursor glow behind the label so text stays crisp */
+.btn, .dx-solid-btn, .dx-outline-btn { isolation: isolate; }
+.btn::before, .dx-solid-btn::before, .dx-outline-btn::before { z-index: -1; }

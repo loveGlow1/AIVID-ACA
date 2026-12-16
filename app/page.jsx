@@ -85,8 +85,8 @@ export default async function Home() {
             </div>
 
             <div className="hero-buttons">
-              <a href="#courses" className="btn btn-primary">Browse Courses →</a>
-              <a href="#courses" className="btn btn-outline">▶ Watch Free Preview</a>
+              <a href="#courses" className="btn btn-primary">Browse Courses <span className="arr">→</span></a>
+              <a href="#courses" className="btn btn-outline"><span className="ico">▶</span> Watch Free Preview</a>
             </div>
           </div>
 
@@ -177,7 +177,7 @@ export default async function Home() {
             <div className="cta-content">
               <h3>Start Your AI Journey Right Now!</h3>
               <p>Join creators, filmmakers and entrepreneurs using AI.</p>
-              <a href="#pricing" className="btn btn-primary">Get Started Today →</a>
+              <a href="#pricing" className="btn btn-primary">Get Started Today <span className="arr">→</span></a>
             </div>
           </div>
         </section>

@@ -1,5 +1,6 @@
 import { Inter, Hanken_Grotesk, Doto } from "next/font/google";
 import "./globals.css";
+import CursorFx from "@/components/CursorFx";
 
 // Same idea as emergent.sh: grotesque headings, Inter body, dot-matrix labels.
 const body = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-body", display: "swap" });
@@ -19,7 +20,10 @@ export default function RootLayout({ children }) {
         {/* lets CSS hide not-yet-revealed elements only when JavaScript is running */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <CursorFx />
+        {children}
+      </body>
     </html>
   );
 }
