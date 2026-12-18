@@ -65,7 +65,7 @@ function CourseEditor({ ctx, c }) {
         <label>What students will learn (one per line)<textarea value={outcomes} onChange={(e) => setOutcomes(e.target.value)} rows={5} placeholder={"Create cinematic AI scenes\nKeep characters consistent"} /></label>
         <div className="adm-row">
           <label>Level<select value={level} onChange={(e) => setLevel(e.target.value)}><option value="">Not set</option>{LEVELS.map((l) => <option key={l}>{l}</option>)}</select></label>
-          <label>Single-course price (₦)<input type="number" min="0" value={price} onChange={(e) => setPrice(e.target.value)} /></label>
+          <label>Renewal price (₦)<input type="number" min="0" value={price} onChange={(e) => setPrice(e.target.value)} /></label>
           <label>Tag on the card<input value={badge} onChange={(e) => setBadge(e.target.value)} maxLength={24} placeholder="Best Seller" /></label>
           <label>Thumbnail{c.thumbnail_path ? " (replace)" : ""}<input type="file" accept="image/*" onChange={(e) => setThumb(e.target.files[0] || null)} /></label>
         </div>
@@ -79,7 +79,9 @@ function CourseEditor({ ctx, c }) {
 }
 
 export default function CoursesTab({ ctx }) {
-  const { supabase, say, reload, courses, lessons } = ctx;
+  const { supabase, say, reload, courses, lessons, packages = [], pkgCourses = [] } = ctx;
+  // the price people actually pay: the cheapest published plan that includes the course (always current)
+  const planFor = (c) => packages.filter((p) => p.published && (p.scope === "all" || pkgCourses.some((x) => x.package_id === p.id && x.course_id === c.id))).sort((a, b) => a.price_ngn - b.price_ngn)[0];
   const [openId, setOpenId] = useState(null);
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState("");
@@ -146,7 +148,7 @@ export default function CoursesTab({ ctx }) {
                 <div className="adm-row-main">
                   <div>
                     <h3>{c.title} {c.level && <span className="adm-b">{c.level}</span>}</h3>
-                    <p>{naira(c.price_ngn)} · {ls.length} lesson{ls.length === 1 ? "" : "s"} · <span className={vids ? "ok" : "warnt"}>{vids} with video</span></p>
+                    <p>{planFor(c) ? <>{naira(planFor(c).price_ngn)} <small className="adm-via">via {planFor(c).title}</small></> : naira(c.price_ngn)} · {ls.length} lesson{ls.length === 1 ? "" : "s"} · <span className={vids ? "ok" : "warnt"}>{vids} with video</span></p>
                   </div>
                   <span className={c.published ? "adm-b ok" : "adm-b"}>{c.published ? "Published" : "Draft"}</span>
                   <button type="button" className="adm-act" onClick={() => publish(c)}>{c.published ? "Unpublish" : "Publish"}</button>
