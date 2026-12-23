@@ -41,7 +41,7 @@ export default function Admin() {
   const load = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return router.replace("/login?next=/admin");
-    const { data: admin } = await supabase.from("academy_admins").select("user_id").maybeSingle();
+    const { data: admin } = await supabase.from("academy_admins").select("user_id").eq("user_id", user.id).maybeSingle();
     if (!admin) return setState("denied");
     const [c, l, pk, pc, o, cf, lt, rd, dl, sm, md, lc, tr] = await Promise.all([
       supabase.from("academy_courses").select("*").order("created_at"),

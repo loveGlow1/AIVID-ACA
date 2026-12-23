@@ -691,3 +691,6 @@ a.dx-solid-btn, a.dx-outline-btn { text-decoration: none; }
 /* smooth scrolling: solid bars instead of live blur behind them */
 .dx-topbar { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(10,10,10,.98); }
 .dx-bill-empty::before, .dx-bill-empty::after { filter: none; }
+
+.dx-temp-pw{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 16px;padding:12px 14px;border:1px solid rgba(255,196,77,.45);background:rgba(255,196,77,.08);border-radius:12px;min-width:0}
+.dx-temp-pw span{min-width:0;overflow-wrap:anywhere;flex:1 1 200px}

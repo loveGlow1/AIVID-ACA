@@ -338,6 +338,7 @@ export default function Dashboard() {
     if (error) return setSettingsMsg(error.message);
     setPw("");
     setOldPw("");
+    if (user?.user_metadata?.temp_password) { const r = await supabase.auth.updateUser({ data: { temp_password: false } }); if (r.data?.user) setUser(r.data.user); }
     setSettingsMsg("Password changed.");
   }
 
@@ -594,6 +595,12 @@ export default function Dashboard() {
         </header>
 
         <main className="dx-main">
+          {user?.user_metadata?.temp_password && (
+            <div className="dx-temp-pw" role="status">
+              <span>You are using a temporary password. Please choose your own.</span>
+              <button type="button" className="dx-solid-btn" onClick={() => setActiveTab("Settings")}>Change password</button>
+            </div>
+          )}
           {loading && <p className="muted">Loading your library…</p>}
           {loadError && <p className="dx-err">Couldn&apos;t load your courses: {loadError}</p>}
 

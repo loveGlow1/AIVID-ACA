@@ -19,14 +19,40 @@ export default function SalesTab({ ctx }) {
   const pkgName = (id) => packages.find((p) => p.id === id)?.title;
   const courseName = (id) => courses.find((c) => c.id === id)?.title;
 
+  const [name, setName] = useState("");
+  const [what, setWhat] = useState(""); // "package:<id>" or "course:<id>"
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null);
+  const options = [
+    ...packages.map((p) => ({ v: `package:${p.id}`, label: `Plan: ${p.title}` })),
+    ...courses.map((c) => ({ v: `course:${c.id}`, label: `Course: ${c.title}` }))
+  ];
+
   async function grant(e) {
     e.preventDefault();
-    const cid = courseId || courses[0]?.id;
-    const { data, error } = await supabase.rpc("academy_grant_access", { p_email: email.trim(), p_course: cid });
-    if (error) return say(error.message, "error");
-    say(`Access granted to ${email.trim()} until ${new Date(data).toLocaleDateString("en-GB")}.`);
-    setEmail("");
+    setResult(null);
+    const [kind, id] = (what || options[0]?.v || "").split(":");
+    if (!id) return say("Choose a course or plan.", "error");
+    setBusy(true);
+    const { data: sess } = await supabase.auth.getSession();
+    const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    let body;
+    try {
+      const res = await fetch(`${base}/functions/v1/academy-admin/gift`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${sess.session?.access_token}`, apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "" },
+        body: JSON.stringify({ email: email.trim(), name: name.trim(), kind, id })
+      });
+      body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Something went wrong.");
+    } catch (err) { setBusy(false); return say(err.message, "error"); }
+    setBusy(false);
+    setResult(body);
+    setEmail(""); setName("");
+    ctx.reload && ctx.reload();
   }
+
+  const copy = (t) => navigator.clipboard?.writeText(t).then(() => say("Copied."), () => say("Copy failed. Select it and copy by hand.", "error"));
 
   return (
     <>
@@ -76,13 +102,26 @@ export default function SalesTab({ ctx }) {
       </section>
 
       <section className="adm-card">
-        <h2>Give a student free access</h2>
-        <p className="muted">For testing, gifts or fixing a payment problem. The student must already have an account. Gives that course for its normal access period.</p>
+        <h2>Gift access to anyone</h2>
+        <p className="muted">Type any email. If they have no account, one is created now with a temporary password you can send them. They are asked to choose their own after signing in. The gift follows the course or plan&apos;s normal access period.</p>
         <form onSubmit={grant} className="adm-form adm-grant">
-          <input type="email" placeholder="student@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required aria-label="Student email" />
-          <select value={courseId} onChange={(e) => setCourseId(e.target.value)} aria-label="Course">{courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</select>
-          <button className="dx-solid-btn">Grant access</button>
+          <input type="email" placeholder="person@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required aria-label="Their email" />
+          <input type="text" placeholder="Their name (optional)" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} aria-label="Their name" />
+          <select value={what || options[0]?.v || ""} onChange={(e) => setWhat(e.target.value)} aria-label="What to gift">{options.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}</select>
+          <button className="dx-solid-btn" disabled={busy}>{busy ? "Working…" : "Gift access"}</button>
         </form>
+        {result && (
+          <div className="adm-gift-result" role="status">
+            <p><b>{result.plan}</b> gifted to <b>{result.email}</b>.</p>
+            <ul>{result.items.map((i, k) => <li key={k}>{i.title}: until {new Date(i.expires_at).toLocaleDateString("en-GB")}</li>)}</ul>
+            {result.created ? (
+              <>
+                <p>New account created. Send them this to sign in at the website’s sign-in page. <b>It is shown only now.</b></p>
+                <div className="adm-pw"><code>{result.temp_password}</code><button type="button" className="dx-solid-btn" onClick={() => copy(`Email: ${result.email}\nTemporary password: ${result.temp_password}`)}>Copy both</button></div>
+              </>
+            ) : <p>They already had an account, so nothing about their password changed. The courses are added to it.</p>}
+          </div>
+        )}
       </section>
     </>
   );

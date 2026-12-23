@@ -21,7 +21,7 @@
 .adm-check input { width: auto !important; }
 .adm-new { padding: 16px; margin: 6px 0 16px; border: 1px dashed rgba(88,225,127,.4); border-radius: 14px; }
 .adm-inline { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; margin-top: 12px; }
-.adm-grant { grid-template-columns: 1.3fr 1fr auto; align-items: center; }
+.adm-grant { grid-template-columns: 1.3fr 1fr 1fr auto; align-items: center; }
 .adm select { width: 100%; background: #0b0d0c; border: 1px solid #333; border-radius: 10px; color: #fff; font: inherit; font-size: 14px; padding: 11px 12px; }
 .adm-ticks { display: grid; gap: 8px; padding: 12px; border: 1px solid #333; border-radius: 10px; }
 .adm-upload { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
@@ -185,3 +185,9 @@ a.adm-act { text-decoration: none; }
 .adm-trash-text { flex: 1 1 220px; min-width: 0; display: grid; gap: 2px; font-size: 14px; overflow-wrap: anywhere; }
 .adm-trash-text small { color: var(--muted); font-size: 12px; }
 .adm-trash-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* gift result */
+.adm-gift-result{margin-top:14px;padding:14px;border:1px solid rgba(88,225,127,.35);border-radius:12px;background:rgba(88,225,127,.06);min-width:0;overflow-wrap:anywhere}
+.adm-gift-result ul{margin:6px 0 10px;padding-left:18px}
+.adm-pw{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.adm-pw code{font-size:18px;letter-spacing:.04em;padding:8px 12px;border-radius:8px;background:#0a0a0a;border:1px solid #1f2a22;user-select:all;overflow-wrap:anywhere}
