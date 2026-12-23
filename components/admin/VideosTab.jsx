@@ -20,7 +20,17 @@ const leadNum = (s) => (String(s || "").match(/^\s*(\d+(?:\.\d+)*)(?![\d])/) || 
 function assignRooms(queue, lessons) {
   const empty = lessons.filter((l) => !l.video_path), full = lessons.filter((l) => l.video_path);
   const out = {};
+  // a video dropped on a specific slot goes to exactly that lesson, whatever its file name says
   queue.forEach((q) => {
+    if (!q.slotId) return;
+    const r = lessons.find((l) => l.id === q.slotId);
+    if (!r) return;
+    const pool = r.video_path ? full : empty;
+    if (pool.includes(r)) pool.splice(pool.indexOf(r), 1);
+    out[q.key] = { room: r, mode: r.video_path ? "replace" : "fill" };
+  });
+  queue.forEach((q) => {
+    if (out[q.key]) return;
     const num = leadNum(q.file.name) || leadNum(q.title);
     let room = num ? empty.find((r) => leadNum(r.title) === num) : null, mode = "fill";
     if (!room && num && !q.asNew) { room = full.find((r) => leadNum(r.title) === num) || null; mode = "replace"; }
@@ -191,14 +201,14 @@ export default function VideosTab({ ctx }) {
   const failUpload = (e) => say(e.message || String(e), "error");
 
   // ---------- adding videos (one or many at once) ----------
-  function addToQueue(fileList) {
+  function addToQueue(fileList, slotId = null) {
     const vids = [...fileList].filter((f) => f.type.startsWith("video/") || /\.(mp4|mov|m4v|webm|mkv)$/i.test(f.name));
     if (vids.length < fileList.length) say("Some files were skipped because they aren't videos.", "error");
     // files picked together are put in tutorial order by their names (ep1, ep2, ep10…), and you can still reorder them
     vids.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
     const room = MAX_QUEUE - queue.length;
     if (vids.length > room) say(`The queue holds ${MAX_QUEUE} videos at a time. ${room > 0 ? `The first ${room} were added; ` : ""}upload these, then add the rest.`, "error");
-    const added = vids.slice(0, Math.max(room, 0)).map((file) => ({ key: crypto.randomUUID(), file, title: prettyTitle(file.name), status: "ready", pct: 0, info: null }));
+    const added = vids.slice(0, Math.max(room, 0)).map((file) => ({ key: crypto.randomUUID(), file, slotId, title: prettyTitle(file.name), status: "ready", pct: 0, info: null }));
     setQueue((q) => [...q, ...added]);
     // the system reads each video's length and size by itself, before anything is uploaded
     added.forEach(async (it) => {
@@ -452,6 +462,10 @@ export default function VideosTab({ ctx }) {
   if (courses.length === 0) return <section className="adm-card"><p className="muted">No courses yet. Create one in the <b>Courses</b> tab, then come back to add videos.</p></section>;
 
   const roomOf = assignRooms(queue, cl);
+  // new lessons are numbered after the last lesson, one for each queued video that does not go into an existing slot
+  const lastPos = cl.reduce((m, l) => Math.max(m, l.position || 0), 0);
+  const newNo = {}; let newCount = 0;
+  queue.forEach((q) => { if (!roomOf[q.key]) { newCount += 1; newNo[q.key] = lastPos + newCount; } });
   const queued = queue.filter((x) => x.status === "ready" || x.status === "error").length;
   const uploading = queue.some((x) => x.status === "uploading");
 
@@ -496,10 +510,34 @@ export default function VideosTab({ ctx }) {
 
             {(
               <>
+                <h3 className="adm-sub">Lesson slots</h3>
+                <ul className="adm-queue adm-slotmap">
+                  {byPosition(cl).map((l) => {
+                    const taken = Object.values(roomOf).find((r) => r?.room.id === l.id);
+                    const queuedFile = taken ? queue.find((x) => roomOf[x.key]?.room.id === l.id) : null;
+                    if (l.video_path && !queuedFile) return (
+                      <li key={l.id} className="adm-slot-li"><div className="adm-slot occ" title="This lesson already has its video. To change it, use Replace on the lesson below.">
+                        <span className="q-num">{l.position}</span><span><b>{l.title}</b> · Video {fmtDuration(l.duration_seconds)} · filled</span>
+                      </div></li>
+                    );
+                    if (queuedFile) return (
+                      <li key={l.id} className="adm-slot-li"><div className="adm-slot pend">
+                        <span className="q-num">{l.position}</span><span><b>{l.title}</b> · {l.video_path ? "will be replaced by" : "will be filled by"} {queuedFile.file.name}</span>
+                      </div></li>
+                    );
+                    return (
+                      <li key={l.id} className="adm-slot-li"><label className="adm-slot">
+                        <span className="q-num">{l.position}</span><span><b>{l.title}</b> · Open slot · click or drop a video</span>
+                        <input type="file" accept="video/*" hidden disabled={queue.length >= MAX_QUEUE} onChange={(e) => { addToQueue(e.target.files, l.id); e.target.value = ""; }} />
+                      </label></li>
+                    );
+                  })}
+                </ul>
+                <h3 className="adm-sub">Videos waiting to upload</h3>
                 <ul className="adm-queue">
                   {queue.map((q, qi) => (
                     <li key={q.key} className={`q-${q.status}`}>
-                      <span className="q-num" title="The lesson this video will go into">{roomOf[q.key] ? roomOf[q.key].room.position : cl.reduce((m, l) => Math.max(m, l.position || 0), 0) + qi + 1}</span>
+                      <span className="q-num" title="The lesson this video will go into">{roomOf[q.key] ? roomOf[q.key].room.position : newNo[q.key]}</span>
                       <div className="q-main">
                         <input value={q.title} disabled={q.status !== "ready" && q.status !== "error" && q.status !== "invalid"} onChange={(e) => patchQ(q.key, { title: e.target.value })} aria-label="Lesson title" />
                         {roomOf[q.key]?.mode === "fill" && <small className="q-len">Fills the empty lesson “{roomOf[q.key].room.title}” (lesson {roomOf[q.key].room.position})</small>}
@@ -507,7 +545,7 @@ export default function VideosTab({ ctx }) {
                           <small className="q-warn">⚠ Lesson “{roomOf[q.key].room.title}” already has a video. This one will replace it (the old one goes to Recently deleted).{" "}
                             <button type="button" className="auth-link" onClick={() => patchQ(q.key, { asNew: true })}>Add as a new lesson instead</button></small>
                         )}
-                        {!roomOf[q.key] && <small className="q-len">New lesson at the end (lesson {cl.reduce((m, l) => Math.max(m, l.position || 0), 0) + qi + 1}){q.asNew && <>{" "}<button type="button" className="auth-link" onClick={() => patchQ(q.key, { asNew: false })}>Undo</button></>}</small>}
+                        {!roomOf[q.key] && <small className="q-len">New lesson at the end (lesson {newNo[q.key]}){q.asNew && <>{" "}<button type="button" className="auth-link" onClick={() => patchQ(q.key, { asNew: false })}>Undo</button></>}</small>}
                         <small>
                           {q.info ? (q.info.unreadable ? "Length unknown" : <b className={q.info.duration > MAX_VIDEO_SECONDS ? "q-bad" : "q-len"}>{fmtDuration(q.info.duration)}</b>) : "Reading…"}
                           {q.info?.height ? ` · ${Math.min(q.info.width || q.info.height, q.info.height)}p` : ""} · {size(q.file.size)} · {q.file.name}
@@ -536,8 +574,8 @@ export default function VideosTab({ ctx }) {
                   {Array.from({ length: Math.max(MAX_QUEUE - queue.length, 0) }).map((_, k) => (
                     <li key={`slot${k}`} className="adm-slot-li">
                       <label className="adm-slot">
-                        <span className="q-num">{cl.reduce((m, l) => Math.max(m, l.position || 0), 0) + queue.length + k + 1}</span>
-                        <span>Empty slot · click or drop a video</span>
+                        <span className="q-num">{lastPos + newCount + k + 1}</span>
+                        <span>New lesson slot · click or drop a video</span>
                         <input type="file" accept="video/*" multiple hidden onChange={(e) => { addToQueue(e.target.files); e.target.value = ""; }} />
                       </label>
                     </li>
