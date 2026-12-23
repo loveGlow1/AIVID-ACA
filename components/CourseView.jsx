@@ -13,7 +13,9 @@ import { naira, fmtDuration, fmtTotal, planTerms, LIFETIME_DAYS, groupByModule, 
  * Public course page player. Lesson 1 (the free preview) loads straight away for everyone.
  * Any other lesson asks the visitor to enrol, unless they already own the course.
  */
-export default function CourseView({ course, outline, modules = [], files, plans, cover }) {
+const previewSrc = (path) => (path ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/academy-previews/${path}` : null);
+
+export default function CourseView({ course, outline, modules = [], files, plans, cover, showcase = [] }) {
   const router = useRouter();
   const [supabase] = useState(() => createClient());
   const videoRef = useRef(null);
@@ -163,6 +165,8 @@ export default function CourseView({ course, outline, modules = [], files, plans
               <video ref={videoRef} key={lesson.id} src={url} poster={cover || undefined} controls playsInline preload="metadata" controlsList="nodownload" onContextMenu={(e) => e.preventDefault()}>
                 {captionUrl && <track kind="captions" srcLang="en" label="English" src={captionUrl} />}
               </video>
+            ) : course.preview_path ? (
+              <video key="opening-preview" src={previewSrc(course.preview_path)} poster={cover || undefined} controls playsInline preload="metadata" controlsList="nodownload" onContextMenu={(e) => e.preventDefault()} aria-label={`${course.title} preview`} />
             ) : cover ? (
               <div className="cv-cover"><MotionThumb src={cover} alt={course.title} shape="wide" /></div>
             ) : (
@@ -202,6 +206,20 @@ export default function CourseView({ course, outline, modules = [], files, plans
           </aside>
         </div>
       </section>
+
+      {showcase.length > 0 && (
+        <section className="cp-block">
+          <h2>What you&apos;ll make</h2>
+          <div className="cv-showcase">
+            {showcase.map((c) => (
+              <figure key={c.id}>
+                <video src={previewSrc(c.video_path)} poster={cover || undefined} controls playsInline preload="metadata" controlsList="nodownload" onContextMenu={(e) => e.preventDefault()} />
+                {c.title && <figcaption>{c.title}</figcaption>}
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
 
       {files.length > 0 && (
         <section className="cp-block">
