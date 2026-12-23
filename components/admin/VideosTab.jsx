@@ -10,15 +10,22 @@ const MAX_QUEUE = 5; // videos that can wait in the upload queue at once
 const prettyTitle = (name) => name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().replace(/^\w/, (c) => c.toUpperCase());
 // "1.2_image_prompt.mp4" and "1.2 Write a strong image prompt" both start with 1.2: that is how an upload finds its empty lesson room
 const leadNum = (s) => (String(s || "").match(/^\s*(\d+(?:\.\d+)*)(?![\d])/) || [])[1] || null;
-/** For each queued video, the empty lesson (no video yet) it will fill, matched by its number; null means a new lesson is made. */
+/**
+ * Where each queued video goes, matched by the lesson number at the start of its file name (or title):
+ *  - fill:    an empty lesson with that number gets the video
+ *  - replace: a lesson with that number already has a video, so this is a new version of it
+ *  - new:     no lesson has that number, so a new lesson is made at the end
+ * A video never moves a lesson: its position stays exactly where it was.
+ */
 function assignRooms(queue, lessons) {
-  const free = lessons.filter((l) => !l.video_path);
+  const empty = lessons.filter((l) => !l.video_path), full = lessons.filter((l) => l.video_path);
   const out = {};
   queue.forEach((q) => {
     const num = leadNum(q.file.name) || leadNum(q.title);
-    const room = num ? free.find((r) => leadNum(r.title) === num) : null;
-    out[q.key] = room || null;
-    if (room) free.splice(free.indexOf(room), 1);
+    let room = num ? empty.find((r) => leadNum(r.title) === num) : null, mode = "fill";
+    if (!room && num && !q.asNew) { room = full.find((r) => leadNum(r.title) === num) || null; mode = "replace"; }
+    if (room) (mode === "fill" ? empty : full).splice((mode === "fill" ? empty : full).indexOf(room), 1);
+    out[q.key] = room ? { room, mode } : null;
   });
   return out;
 }
@@ -126,7 +133,7 @@ function LessonRow({ l, i, total, plans, tierIds, busy, ops, pdfStats, modules, 
       <div className="adm-lesson-actions">
         {l.video_path && <button type="button" className="adm-act play" onClick={() => ops.play(l)}><Icon name="play" size={14} fill /> Play</button>}
         <label className="adm-act" aria-disabled={busy}>
-          <Icon name="upload" size={14} /> {l.video_path ? "Replace" : "Add video"}
+          <Icon name="upload" size={14} /> {l.video_path ? "Replace" : `Add video to lesson ${l.position}`}
           <input type="file" accept="video/*" hidden disabled={busy} onChange={(e) => { ops.replaceVideo(l, e.target.files[0]); e.target.value = ""; }} />
         </label>
         {l.video_path && <button type="button" className="adm-act" onClick={() => ops.removeVideo(l)}>Delete video</button>}
@@ -217,13 +224,15 @@ export default function VideosTab({ ctx }) {
     for (const item of queue.filter((x) => x.status === "ready" || x.status === "error")) {
       patchQ(item.key, { status: "uploading", pct: 0, error: null });
       try {
-        const room = rooms[item.key];
+        const target = rooms[item.key], room = target?.room || null;
         const id = room ? room.id : crypto.randomUUID();
         const duration = item.info?.duration ?? await readVideoDuration(item.file);
         if (duration > MAX_VIDEO_SECONDS) throw new Error(`This video is ${Math.round(duration / 60)} minutes long. Videos can be up to ${MAX_VIDEO_MINUTES} minutes. Split it into two lessons`);
-        const path = `${courseId}/${id}/${safeName(item.file.name)}`;
+        const path = `${courseId}/${id}/${room && target.mode === "replace" ? `${Date.now()}-` : ""}${safeName(item.file.name)}`;
         await uploadWithProgress(supabase, "academy-videos", path, item.file, (pct) => patchQ(item.key, { pct }));
         if (room) {
+          // a new version of a lesson that already has a video: keep a copy of the old one in Recently deleted first (its file stays in storage)
+          if (target.mode === "replace") await trashVideo(supabase, room);
           const { error } = await supabase.from("academy_lessons").update({ video_path: path, duration_seconds: duration }).eq("id", room.id);
           if (error) throw error;
         } else {
@@ -468,7 +477,7 @@ export default function VideosTab({ ctx }) {
             <div><b>{withVideo.length}</b><span>with video</span></div>
             <div><b>{totalSecs ? fmtTotal(totalSecs) : "0m"}</b><span>total length</span></div>
             <div><b>{cl.filter((l) => l.is_preview).length}</b><span>free preview</span></div>
-            {cl.length > withVideo.length && <p className="adm-warn">{cl.length - withVideo.length} lesson{cl.length - withVideo.length === 1 ? " has" : "s have"} no video yet.</p>}
+            {cl.length > withVideo.length && <p className="adm-warn">No video yet in {cl.length - withVideo.length} lesson{cl.length - withVideo.length === 1 ? "" : "s"}: {cl.filter((l) => !l.video_path).map((l) => `${l.position}. ${l.title}`).join(" · ")}. Use <b>Add video</b> on that lesson, or drop a file whose name starts with its number.</p>}
           </section>
 
           <section className="adm-card">
@@ -490,10 +499,15 @@ export default function VideosTab({ ctx }) {
                 <ul className="adm-queue">
                   {queue.map((q, qi) => (
                     <li key={q.key} className={`q-${q.status}`}>
-                      <span className="q-num" title="The lesson number this video will get">{cl.reduce((m, l) => Math.max(m, l.position || 0), 0) + qi + 1}</span>
+                      <span className="q-num" title="The lesson this video will go into">{roomOf[q.key] ? roomOf[q.key].room.position : cl.reduce((m, l) => Math.max(m, l.position || 0), 0) + qi + 1}</span>
                       <div className="q-main">
                         <input value={q.title} disabled={q.status !== "ready" && q.status !== "error" && q.status !== "invalid"} onChange={(e) => patchQ(q.key, { title: e.target.value })} aria-label="Lesson title" />
-                        {roomOf[q.key] && <small className="q-len">Goes into the empty lesson “{roomOf[q.key].title}”</small>}
+                        {roomOf[q.key]?.mode === "fill" && <small className="q-len">Fills the empty lesson “{roomOf[q.key].room.title}” (lesson {roomOf[q.key].room.position})</small>}
+                        {roomOf[q.key]?.mode === "replace" && (
+                          <small className="q-warn">⚠ Lesson “{roomOf[q.key].room.title}” already has a video. This one will replace it (the old one goes to Recently deleted).{" "}
+                            <button type="button" className="auth-link" onClick={() => patchQ(q.key, { asNew: true })}>Add as a new lesson instead</button></small>
+                        )}
+                        {!roomOf[q.key] && <small className="q-len">New lesson at the end (lesson {cl.reduce((m, l) => Math.max(m, l.position || 0), 0) + qi + 1}){q.asNew && <>{" "}<button type="button" className="auth-link" onClick={() => patchQ(q.key, { asNew: false })}>Undo</button></>}</small>}
                         <small>
                           {q.info ? (q.info.unreadable ? "Length unknown" : <b className={q.info.duration > MAX_VIDEO_SECONDS ? "q-bad" : "q-len"}>{fmtDuration(q.info.duration)}</b>) : "Reading…"}
                           {q.info?.height ? ` · ${Math.min(q.info.width || q.info.height, q.info.height)}p` : ""} · {size(q.file.size)} · {q.file.name}
