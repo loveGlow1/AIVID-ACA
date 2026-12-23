@@ -95,7 +95,7 @@ export default function ShowcaseCard({ ctx, course }) {
       <h2>Preview and showcase <small>shown to visitors on the course page</small></h2>
 
       <h3 className="adm-sub">Opening preview</h3>
-      <p className="muted">A short commercial that opens the course page. Nothing shows until you add one.</p>
+      <p className="muted">A short commercial that opens the course page.{!course.preview_path && " Nothing shows until you add one."}</p>
       {course.preview_path && <video className="adm-prev" src={previewUrl(course.preview_path)} controls playsInline preload="metadata" />}
       <div className="adm-inline">
         <label className="dx-outline-btn adm-replace"><Icon name="upload" size={15} /> {course.preview_path ? "Replace preview" : "Add the opening preview"}
