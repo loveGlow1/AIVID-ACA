@@ -380,7 +380,7 @@ export default function Dashboard() {
   };
 
   // a course with no uploaded video yet says so; the note disappears the moment a video is uploaded
-  const hasVideo = (c) => (lessonsByCourse[c.id] || []).some((l) => l.video_path);
+  const hasVideo = (c) => c.delivery === "live" || (lessonsByCourse[c.id] || []).some((l) => l.video_path);
 
   const refreshOfflineList = useCallback(async () => {
     if (!user) return;
