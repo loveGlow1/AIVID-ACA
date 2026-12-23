@@ -85,6 +85,7 @@ export default function CoursesTab({ ctx }) {
   const planFor = (c) => packages.filter((p) => p.published && (p.scope === "all" || pkgCourses.some((x) => x.package_id === p.id && x.course_id === c.id))).sort((a, b) => a.price_ngn - b.price_ngn)[0];
   const [openId, setOpenId] = useState(null);
   const [creating, setCreating] = useState(false);
+  const [justDeleted, setJustDeleted] = useState(null); // {id (in the trash), title}: shows an Undo bar
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -112,11 +113,21 @@ export default function CoursesTab({ ctx }) {
 
   async function remove(c) {
     if (!confirm(`Delete “${c.title}”, with its lessons and purchases? You can bring it back from “Recently deleted” at the bottom of this page.`)) return;
-    try { await trashCourse(supabase, c); } catch (e) { return say(e.message, "error"); }
+    let trashId;
+    try { trashId = await trashCourse(supabase, c); } catch (e) { return say(e.message, "error"); }
     // the videos and PDFs are kept in storage on purpose, so the course can be restored whole
     const { error } = await supabase.from("academy_courses").delete().eq("id", c.id);
-    error ? say(error.message, "error") : say("Course deleted. You can restore it under “Recently deleted”.");
+    if (error) say(error.message, "error");
+    else { say("Course deleted. You can undo it right here, or later under “Recently deleted”."); setJustDeleted({ id: trashId, title: c.title }); }
     if (openId === c.id) setOpenId(null);
+    reload();
+  }
+
+  async function undoDelete() {
+    const d = justDeleted;
+    if (!d) return;
+    try { const name = await restoreTrash(supabase, d.id); say(`“${name}” is back.`); setJustDeleted(null); }
+    catch (e) { say(e.message, "error"); }
     reload();
   }
 
@@ -135,6 +146,13 @@ export default function CoursesTab({ ctx }) {
   return (
     <>
       <section className="adm-card">
+        {justDeleted && (
+          <div className="adm-undo" role="status">
+            <span>“{justDeleted.title}” was deleted.</span>
+            <button type="button" className="dx-solid-btn" onClick={undoDelete}>Undo</button>
+            <button type="button" className="adm-act" onClick={() => setJustDeleted(null)} aria-label="Dismiss">×</button>
+          </div>
+        )}
         <div className="adm-card-head">
           <h2>Courses</h2>
           <button type="button" className="dx-solid-btn" onClick={() => setCreating((v) => !v)}><Icon name="plus" size={15} /> New course</button>
