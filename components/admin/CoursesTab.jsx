@@ -175,13 +175,15 @@ export default function CoursesTab({ ctx }) {
       <section className="adm-card">
         <h2>Recently deleted <small>courses, lessons and videos you removed</small></h2>
         {trash.length === 0 ? <p className="muted">Nothing here. When you delete a course, a lesson or a video, it waits here until you restore it or delete it for good.</p> : (
-          <ul className="adm-files">
+          <ul className="adm-trash">
             {trash.map((it) => (
               <li key={it.id}>
                 <Icon name="trash" size={18} />
-                <span>{it.title}<small>{it.kind === "course" ? "Course" : it.kind === "lesson" ? "Lesson" : "Video"} · {it.summary ? `${it.summary} · ` : ""}deleted {new Date(it.deleted_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></span>
-                <button type="button" className="dx-solid-btn" onClick={() => restore(it)}>Restore</button>
-                <button type="button" className="dx-outline-btn" onClick={() => purge(it)}>Delete for good</button>
+                <span className="adm-trash-text">{it.title}<small>{it.kind === "course" ? "Course" : it.kind === "lesson" ? "Lesson" : "Video"} · {it.summary ? `${it.summary} · ` : ""}deleted {new Date(it.deleted_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></span>
+                <div className="adm-trash-btns">
+                  <button type="button" className="dx-solid-btn" onClick={() => restore(it)}>Restore</button>
+                  <button type="button" className="dx-outline-btn" onClick={() => purge(it)}>Delete for good</button>
+                </div>
               </li>
             ))}
           </ul>

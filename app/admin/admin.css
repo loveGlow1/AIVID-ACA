@@ -178,3 +178,10 @@ a.adm-act { text-decoration: none; }
 .adm-tabs { backdrop-filter: none; -webkit-backdrop-filter: none; background: #121513; }
 .adm-queue .q-warn { color: #fbd36b; line-height: 1.5; }
 .adm-via { color: var(--muted); font-size: 12px; margin-right: 2px; }
+
+/* Recently deleted: the text gets its own full-width line on a phone, the buttons sit under it */
+.adm-trash { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.adm-trash li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 12px; border: 1px solid rgba(203,213,225,.14); border-radius: 12px; }
+.adm-trash-text { flex: 1 1 220px; min-width: 0; display: grid; gap: 2px; font-size: 14px; overflow-wrap: anywhere; }
+.adm-trash-text small { color: var(--muted); font-size: 12px; }
+.adm-trash-btns { display: flex; flex-wrap: wrap; gap: 8px; }
