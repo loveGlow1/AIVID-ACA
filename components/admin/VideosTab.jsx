@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "@/components/Icon";
 import { trashLesson, trashVideo } from "@/lib/trash";
+import ShowcaseCard from "@/components/admin/ShowcaseCard";
 import { fmtDuration, fmtTotal, safeName, uploadWithProgress, readVideoDuration, readVideoInfo, webPlaybackWarning, MAX_VIDEO_MINUTES, MAX_VIDEO_SECONDS, groupByModule } from "@/lib/academy";
 
 const MB = 1048576;
@@ -493,6 +494,8 @@ export default function VideosTab({ ctx }) {
             <div><b>{cl.filter((l) => l.is_preview).length}</b><span>free preview</span></div>
             {cl.length > withVideo.length && <p className="adm-warn">No video yet in {cl.length - withVideo.length} lesson{cl.length - withVideo.length === 1 ? "" : "s"}: {cl.filter((l) => !l.video_path).map((l) => `${l.position}. ${l.title}`).join(" · ")}. Use <b>Add video</b> on that lesson, or drop a file whose name starts with its number.</p>}
           </section>
+
+          <ShowcaseCard ctx={ctx} course={course} />
 
           <section className="adm-card">
             <h2>Add videos <small>to {course.title} · ₦{Number(course.price_ngn || 0).toLocaleString("en-NG")}</small></h2>

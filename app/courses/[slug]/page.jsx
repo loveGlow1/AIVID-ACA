@@ -12,13 +12,14 @@ async function load(slug) {
   if (!sb) return null;
   const { data: course } = await sb.from("academy_courses").select("*").eq("slug", slug).eq("published", true).maybeSingle();
   if (!course) return null;
-  const [outline, files, packages, links, ready, mods] = await Promise.all([
+  const [outline, files, packages, links, ready, mods, clips] = await Promise.all([
     sb.rpc("academy_course_outline", { p_course: course.id }),
     sb.from("academy_course_files").select("id,title,position").eq("course_id", course.id).order("position"),
     sb.from("academy_packages").select("id,title,price_ngn,access_days,viewing_days,scope").eq("published", true).order("price_ngn"),
     sb.from("academy_package_courses").select("package_id,course_id").eq("course_id", course.id),
     sb.rpc("academy_ready_packages"),
-    sb.from("academy_modules").select("id,course_id,position,title,summary,created_at").eq("course_id", course.id).order("position")
+    sb.from("academy_modules").select("id,course_id,position,title,summary,created_at").eq("course_id", course.id).order("position"),
+    sb.from("academy_showcase").select("id,title,video_path,duration_seconds,position").eq("course_id", course.id).order("position")
   ]);
   const inIds = new Set((links.data || []).map((l) => l.package_id));
   const readyIds = new Set(ready.data || []);
@@ -28,7 +29,7 @@ async function load(slug) {
   const modules = mods.error ? [] : mods.data || [];
   // lessons in the order they are shown, so the player and the list agree on what comes next
   const ordered = groupByModule(modules, outline.data || []).flatMap((g) => g.lessons.map((x) => x.lesson));
-  return { course, outline: ordered, modules, files: files.data || [], plans };
+  return { course, outline: ordered, modules, files: files.data || [], plans, showcase: clips.error ? [] : clips.data || [] };
 }
 
 export async function generateMetadata({ params }) {
@@ -41,7 +42,7 @@ export default async function CoursePage({ params }) {
   const { slug } = await params;
   const d = await load(slug);
   if (!d) notFound();
-  const { course, outline, modules, files, plans } = d;
+  const { course, outline, modules, files, plans, showcase } = d;
   const cover = course.thumbnail_path
     ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/academy-thumbs/${course.thumbnail_path}`
     : FALLBACK_THUMBS[course.slug] || null;
@@ -68,7 +69,7 @@ export default async function CoursePage({ params }) {
         <h1>{course.title}</h1>
         {course.description && <p className="cp-desc">{course.description}</p>}
 
-        <CourseView course={course} outline={outline} modules={modules} files={files} plans={plans} cover={cover} />
+        <CourseView course={course} outline={outline} modules={modules} files={files} plans={plans} cover={cover} showcase={showcase} />
 
         {course.outcomes?.length > 0 && (
           <section className="cp-block">

@@ -210,3 +210,11 @@ a.adm-act { text-decoration: none; }
   .adm-queue li:not(.adm-slot-li) .q-state { text-align: left; min-width: 0; }
   .adm-queue li:not(.adm-slot-li) .q-main input { width: 100%; }
 }
+
+/* Preview and showcase card */
+.adm-prev { width: 100%; max-width: 520px; border-radius: 12px; background: #000; margin: 4px 0 10px; display: block; }
+.adm-showcase { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.adm-showcase li { display: grid; gap: 8px; padding: 10px; border: 1px solid rgba(203,213,225,.14); border-radius: 12px; background: rgba(255,255,255,.02); min-width: 0; }
+.adm-showcase video { width: 100%; border-radius: 8px; background: #000; aspect-ratio: 16 / 9; }
+.adm-showcase li > div { display: grid; gap: 6px; }
+.adm-showcase input { width: 100%; min-width: 0; }
