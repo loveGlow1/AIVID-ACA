@@ -1,5 +1,5 @@
 -- Live classes: a course can be taught live (Zoom and Telegram) while its recorded lessons are being prepared.
--- NOT YET APPLIED to the live project: review first.
+-- APPLIED to the live project on 2026-12-23 (recorded there as live_classes). Do not run it again.
 -- 1. How a course is delivered. 'recorded' (the default) is every course today; 'live' can be sold without videos.
 alter table public.academy_courses
   add column if not exists delivery text not null default 'recorded'
