@@ -1281,3 +1281,9 @@ section[id], [id="top"] { scroll-margin-top: 92px; }
   .hero-visual img, .floating-card, .pr-badge, .cta-rocket, .live-dot, .mt-kb { animation: none !important; }
   html { scroll-behavior: auto; }
 }
+
+/* Tablet header: the link row doesn't fit between 701px and 900px, so keep logo + buttons and never drift sideways */
+@media (min-width: 701px) and (max-width: 900px) {
+  .navbar .nav-links { display: none; }
+  .navbar { overflow-x: clip; }
+}
