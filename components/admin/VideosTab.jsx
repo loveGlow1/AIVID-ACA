@@ -160,7 +160,6 @@ export default function VideosTab({ ctx }) {
   const { supabase, courses, lessons, files, tiers, packages, pkgCourses, reload, say, downloads = [], modules: allModules = [], modulesReady = false, contentIds = [] } = ctx;
   const [courseId, setCourseId] = useState(null);
   const [queue, setQueue] = useState([]); // {key, file, title, status, pct, error}
-  const [firstPreview, setFirstPreview] = useState(true);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false); // replacing / pdf upload in progress
   const [replacePct, setReplacePct] = useState(null);
@@ -186,7 +185,6 @@ export default function VideosTab({ ctx }) {
   };
   const withVideo = cl.filter((l) => l.video_path);
   const totalSecs = cl.reduce((s, l) => s + (l.duration_seconds || 0), 0);
-  const hasPreview = cl.some((l) => l.is_preview && l.video_path);
   // if numbering ever has gaps or repeats (for example after a lesson was removed), tidy it back to 1, 2, 3… on its own
   const tidying = useRef(false);
   useEffect(() => {
@@ -196,7 +194,7 @@ export default function VideosTab({ ctx }) {
     saveOrder(cl).finally(() => { tidying.current = false; });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cl, courseId]);
-  useEffect(() => { setFirstPreview(!hasPreview); setQueue([]); }, [courseId]); // eslint-disable-line
+  useEffect(() => { setQueue([]); }, [courseId]); // eslint-disable-line
 
   const fail = (e) => say(e.message || String(e), "error");
   const failUpload = (e) => say(e.message || String(e), "error");
@@ -229,7 +227,6 @@ export default function VideosTab({ ctx }) {
     if (running.current) return;
     running.current = true;
     let pos = cl.reduce((m, l) => Math.max(m, l.position || 0), 0);
-    let makePreview = firstPreview && !hasPreview;
     let done = 0;
     const rooms = assignRooms(queue, cl); // videos whose number matches an empty lesson go into that lesson
     for (const item of queue.filter((x) => x.status === "ready" || x.status === "error")) {
@@ -250,10 +247,9 @@ export default function VideosTab({ ctx }) {
           pos += 1;
           const { error } = await supabase.from("academy_lessons").insert({
             id, course_id: courseId, position: pos, title: item.title.trim() || prettyTitle(item.file.name),
-            duration_seconds: duration, video_path: path, is_preview: makePreview
+            duration_seconds: duration, video_path: path, is_preview: false // a free preview is only ever switched on by an admin, on the lesson itself
           });
           if (error) throw error;
-          makePreview = false;
         }
         patchQ(item.key, { status: "done", pct: 1 });
         done += 1;
@@ -590,7 +586,6 @@ export default function VideosTab({ ctx }) {
                   const bytes = ok.reduce((t, x) => t + x.file.size, 0);
                   return <p className="adm-qtotal">{ok.length} video{ok.length === 1 ? "" : "s"} ready · {secs ? fmtTotal(secs) : "length being read"} · {size(bytes)} in total</p>;
                 })()}
-                {!hasPreview && <label className="adm-check"><input type="checkbox" checked={firstPreview} onChange={(e) => setFirstPreview(e.target.checked)} /> Make the first video a free preview, so visitors can try the course before paying</label>}
                 <button type="button" className="dx-solid-btn adm-go" disabled={uploading || queued === 0} onClick={uploadAll}>
                   <Icon name="upload" size={16} /> {uploading ? "Uploading… keep this page open" : `Upload ${queued} video${queued === 1 ? "" : "s"}`}
                 </button>
