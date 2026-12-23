@@ -174,7 +174,8 @@ export default function CoursePlayer({
       const saved = await getOffline(lesson.id);
       if (cancelled) return;
       if (saved && saved.userId === user.id && saved.blob) {
-        blobUrl = URL.createObjectURL(saved.blob);
+        // some phones refuse a saved file whose type is not "video/…", so it is always played as a video
+        blobUrl = URL.createObjectURL(saved.blob.type && saved.blob.type.startsWith("video/") ? saved.blob : new Blob([saved.blob], { type: "video/mp4" }));
         setVideoUrl(blobUrl);
         return setVideoState("ready");
       }

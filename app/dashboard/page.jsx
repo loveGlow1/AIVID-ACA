@@ -11,6 +11,7 @@ import { useLive } from "@/lib/live";
 import QuickBuy from "@/components/QuickBuy";
 import { listOffline, removeOffline, rememberUser, rememberedUser, forgetUser } from "@/lib/offline";
 import SupportCenter from "@/components/SupportCenter";
+import OfflineCheck from "@/components/OfflineCheck";
 import { naira, fmtDate, daysLeft, isLifetime, thumbUrl, safeName, downloadPrivate, FALLBACK_THUMBS, titleCase, fmtTotal, LIFETIME_DAYS, squareAvatar } from "@/lib/academy";
 import "./dashboard.css";
 import Brand from "@/components/Logo";
@@ -1013,6 +1014,7 @@ export default function Dashboard() {
                     <button type="button" className="dx-dl-btn ghost" onClick={() => go("Downloads")}>View downloads</button>
                     <button type="button" className="dx-dl-btn ghost" onClick={clearOffline} disabled={offlineList.length === 0}><Icon name="trash" size={16} /> Clear all</button>
                   </div>
+                  <OfflineCheck userId={user?.id} />
                 </div>
 
                 <div className="dx-set-card">
