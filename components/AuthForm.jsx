@@ -23,6 +23,7 @@ export default function AuthForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(params.get("error") ? "Sign in failed. Please try again." : "");
   const [notice, setNotice] = useState("");
+  const [sending, setSending] = useState(false);
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -42,11 +43,19 @@ export default function AuthForm() {
     setNotice("");
     if (!email) return setError("Enter your email first, then click “Forgot password?”.");
     if (!authConfigured) return setError("Authentication is not configured yet.");
-    const { error } = await createClient().auth.resetPasswordForEmail(email, {
+    setSending(true);
+    const { error } = await createClient().auth.resetPasswordForEmail(email.trim(), {
       redirectTo: `${location.origin}/auth/callback?next=/reset-password&flow=recovery`
     });
-    if (error) return setError(error.message);
-    setNotice(`If that email has an account, a reset link is on its way. It can take a few minutes, so check your spam folder. Nothing after 10 minutes? Email ${SUPPORT_EMAIL} and we will reset it for you.`);
+    setSending(false);
+    if (error) {
+      // too many requests in a short time: say what to do, not a technical message
+      if (error.status === 429 || /rate limit|too many|security purposes/i.test(error.message)) {
+        return setError(`A reset link was requested a moment ago. Please wait a few minutes and check your inbox and spam folder, or email ${SUPPORT_EMAIL} and we will reset it for you.`);
+      }
+      return setError(error.message);
+    }
+    setNotice(`If that email has an account, a reset link is on its way. It can take a few minutes, so check your spam folder. The link works for one hour. Nothing after 10 minutes? Email ${SUPPORT_EMAIL} and we will reset it for you.`);
   }
 
   return (
@@ -68,7 +77,7 @@ export default function AuthForm() {
           <label>
             <span className="auth-label-row">
               Password
-              <button type="button" className="auth-link" onClick={forgot}>Forgot password?</button>
+              <button type="button" className="auth-link" onClick={forgot} disabled={sending}>{sending ? "Sending…" : "Forgot password?"}</button>
             </span>
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" autoComplete="current-password" required />
           </label>
