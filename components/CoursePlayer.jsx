@@ -269,8 +269,8 @@ export default function CoursePlayer({
 
   const pdfLessons = lessons.filter((l) => l.pdf_path);
   const allFiles = [
-    ...files.map((f) => ({ key: f.id, title: f.title, path: f.file_path, kind: "File", dk: "file", did: f.id })),
-    ...pdfLessons.map((l) => ({ key: l.id, title: `${l.title} (PDF guide)`, path: l.pdf_path, kind: "PDF Document", dk: "pdf", did: l.id }))
+    ...files.map((f) => ({ key: f.id, title: f.title, label: /\.pdf$/i.test(f.file_path || "") && !/\(PDF[^)]*\)\s*$/i.test(f.title) ? `${f.title} (PDF)` : f.title, path: f.file_path, kind: "File", dk: "file", did: f.id })),
+    ...pdfLessons.map((l) => ({ key: l.id, title: `${l.title} (PDF guide)`, label: `${l.title} (PDF guide)`, path: l.pdf_path, kind: "PDF Document", dk: "pdf", did: l.id }))
   ];
 
   // where the student stopped last, so Keep Learning can resume there
@@ -477,7 +477,7 @@ export default function CoursePlayer({
                 {allFiles.map((f) => (
                   <div className="dx-file" key={f.key}>
                     <span className="dx-file-icon"><Icon name="doc" size={20} /></span>
-                    <div><h3>{f.title}</h3><p>{f.kind} <Done kind={f.dk} id={f.did} /></p></div>
+                    <div><h3>{f.label}</h3><p>{f.kind} <Done kind={f.dk} id={f.did} /></p></div>
                     <button className="dx-outline-btn" disabled={!active} onClick={() => download("academy-files", f.path, safeName(f.title.replace(/ \(PDF guide\)$/, "") + (f.path.match(/\.[a-z0-9]+$/i)?.[0] || ".pdf")), f.dk, f.did)}>
                       <Icon name="download" size={16} /> {dlOf(f.dk, f.did) ? "Download again" : "Download"}
                     </button>
@@ -530,7 +530,7 @@ export default function CoursePlayer({
           {allFiles.slice(0, 3).map((f) => (
             <button key={f.key} className="dx-outline-btn full" disabled={!active}
               onClick={() => download("academy-files", f.path, safeName(f.title.replace(/ \(PDF guide\)$/, "") + (f.path.match(/\.[a-z0-9]+$/i)?.[0] || ".pdf")), f.dk, f.did)}>
-              <Icon name="doc" size={18} /> <span className="dx-btn-text">{f.title}</span>{dlOf(f.dk, f.did) && <span className="dx-dl-tick" title="Already downloaded">✓</span>}
+              <Icon name="doc" size={18} /> <span className="dx-btn-text">{f.label}</span>{dlOf(f.dk, f.did) && <span className="dx-dl-tick" title="Already downloaded">✓</span>}
             </button>
           ))}
           {allFiles.length > 3 && <button type="button" className="auth-link" onClick={() => setTab("Downloads")}>See all {allFiles.length} files</button>}
