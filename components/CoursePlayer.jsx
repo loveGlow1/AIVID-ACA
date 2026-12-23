@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Icon from "@/components/Icon";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/support";
 import { useLive } from "@/lib/live";
 import { useMemo } from "react";
 import { getOffline, removeOffline, listOffline, purgeOffline, saveOffline } from "@/lib/offline";
@@ -555,6 +556,14 @@ export default function CoursePlayer({
             </>
           )}
           <button type="button" className="auth-link" onClick={onBrowse}>Browse more courses</button>
+        </section>
+
+        <section className="dx-downloads">
+          <h3><Icon name="headset" size={20} /> Need help?</h3>
+          <a className="dx-outline-btn full" href={supportMailto({ subject: `Help with ${course.title}`, body: `Course: ${course.title}\nLesson: ${lessons[idx]?.title || ""}\n\nMy question:\n` })}>
+            <Icon name="headset" size={18} /> <span className="dx-btn-text">Email support</span>
+          </a>
+          <p className="dx-note">{SUPPORT_EMAIL}. We reply within 2 working days.</p>
         </section>
       </div>
     </>
