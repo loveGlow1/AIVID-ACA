@@ -218,3 +218,7 @@ a.adm-act { text-decoration: none; }
 .adm-showcase video { width: 100%; border-radius: 8px; background: #000; aspect-ratio: 16 / 9; }
 .adm-showcase li > div { display: grid; gap: 6px; }
 .adm-showcase input { width: 100%; min-width: 0; }
+
+/* Undo bar right after a course is deleted */
+.adm-undo { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; padding: 10px 14px; margin: 0 0 12px; border: 1.5px solid #e0a92a; border-radius: 12px; background: rgba(224,169,42,.1); color: #f4e3b0; }
+.adm-undo span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
