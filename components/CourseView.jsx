@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import Icon from "@/components/Icon";
 import MotionThumb from "@/components/MotionThumb";
 import { callPay } from "@/lib/payments";
-import { naira, fmtDuration, fmtTotal, LIFETIME_DAYS, groupByModule, numberedTitle } from "@/lib/academy";
+import { naira, fmtDuration, fmtTotal, LIFETIME_DAYS, groupByModule, numberedTitle, transcriptFromVtt, vttBlobUrl } from "@/lib/academy";
 
 /**
  * Public course page player. Lesson 1 (the free preview) loads straight away for everyone.
@@ -43,6 +43,20 @@ export default function CourseView({ course, outline, modules = [], files, plans
   }
 
   const lesson = outline[idx];
+
+  // captions and transcript: row-level security only returns them for the free preview, or for lessons this person can open
+  const [content, setContent] = useState(null);
+  useEffect(() => {
+    let off = false;
+    setContent(null);
+    if (!lesson?.id || !lesson.has_video) return;
+    supabase.from("academy_lesson_content").select("captions_vtt,transcript").eq("lesson_id", lesson.id).maybeSingle()
+      .then(({ data }) => { if (!off) setContent(data || null); });
+    return () => { off = true; };
+  }, [lesson?.id, lesson?.has_video, supabase]);
+  const captionUrl = useMemo(() => (content?.captions_vtt ? vttBlobUrl(content.captions_vtt) : null), [content]);
+  useEffect(() => () => { if (captionUrl) URL.revokeObjectURL(captionUrl); }, [captionUrl]);
+  const transcriptText = content?.transcript || transcriptFromVtt(content?.captions_vtt);
   const groups = useMemo(() => groupByModule(modules, outline), [modules, outline]);
   const totalSeconds = useMemo(() => outline.reduce((s, l) => s + (l.duration_seconds || 0), 0), [outline]);
 
@@ -144,13 +158,23 @@ export default function CourseView({ course, outline, modules = [], files, plans
                 {hasPreview && <button type="button" className="auth-link" onClick={() => { setLocked(null); setIdx(firstPreview); }}>Back to the free preview</button>}
               </div>
             ) : url ? (
-              <video ref={videoRef} key={lesson.id} src={url} poster={cover || undefined} controls playsInline preload="metadata" controlsList="nodownload" onContextMenu={(e) => e.preventDefault()} />
+              <video ref={videoRef} key={lesson.id} src={url} poster={cover || undefined} controls playsInline preload="metadata" controlsList="nodownload" onContextMenu={(e) => e.preventDefault()}>
+                {captionUrl && <track kind="captions" srcLang="en" label="English" src={captionUrl} />}
+              </video>
             ) : cover ? (
               <div className="cv-cover"><MotionThumb src={cover} alt={course.title} shape="wide" /></div>
             ) : (
               <div className="cv-cover" />
             )}
             {lesson && !locked && lesson.is_preview && <span className="cv-badge">Free preview</span>}
+            {transcriptText && !locked && url && (
+              <details style={{ margin: "10px 2px 0" }}>
+                <summary style={{ cursor: "pointer", color: "var(--muted)", fontSize: 14 }}>Transcript</summary>
+                <div style={{ marginTop: 8, color: "#e5e7eb", fontSize: 14, lineHeight: 1.6 }}>
+                  {transcriptText.split(/\n{2,}/).map((para, k) => <p key={k} style={{ margin: "0 0 10px" }}>{para}</p>)}
+                </div>
+              </details>
+            )}
             {lesson?.goal && !locked && <p style={{ margin: "10px 2px 0", color: "#e5e7eb", fontSize: 14 }}><strong>Goal:</strong> {lesson.goal}</p>}
           </div>
 
