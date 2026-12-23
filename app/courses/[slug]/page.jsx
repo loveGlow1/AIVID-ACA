@@ -15,7 +15,7 @@ async function load(slug) {
   const [outline, files, packages, links, ready, mods, clips] = await Promise.all([
     sb.rpc("academy_course_outline", { p_course: course.id }),
     sb.from("academy_course_files").select("id,title,position").eq("course_id", course.id).order("position"),
-    sb.from("academy_packages").select("id,title,price_ngn,access_days,viewing_days,scope").eq("published", true).order("price_ngn"),
+    sb.from("academy_packages").select("id,title,price_ngn,access_days,viewing_days,video_days,scope").eq("published", true).order("price_ngn"),
     sb.from("academy_package_courses").select("package_id,course_id").eq("course_id", course.id),
     sb.rpc("academy_ready_packages"),
     sb.from("academy_modules").select("id,course_id,position,title,summary,created_at").eq("course_id", course.id).order("position"),

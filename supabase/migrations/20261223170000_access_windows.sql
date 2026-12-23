@@ -1,5 +1,5 @@
 -- Access windows: a plan can open the VIDEO for fewer days than its PDF and downloads, and the video can be renewed on its own.
--- NOT YET APPLIED to the live project: review first.
+-- APPLIED to the live project on 2026-12-23 (recorded there as access_windows); the academy-pay checkout function was deployed with it. Do not run it again.
 --
 -- The AI Video Discovery plan (and course): 14 days of video, 30 days of PDF and downloads. After the video ends the student can renew it
 -- for 3,000 naira (video opens again until day 30). After day 30 everything is locked and the full price applies again (a new month).
