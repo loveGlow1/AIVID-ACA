@@ -1,13 +1,21 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { isBlockedBot } from "@/lib/bots";
 
 export async function middleware(request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const { pathname } = request.nextUrl;
+
+  // Crawlers, scrapers and command-line tools get nothing (robots.txt and the sitemap stay readable so honest bots can see the rules).
+  if (pathname !== "/robots.txt" && pathname !== "/sitemap.xml" && isBlockedBot(request.headers.get("user-agent"))) {
+    return new NextResponse("Automated access is not allowed.", { status: 403, headers: { "content-type": "text/plain", "cache-control": "no-store" } });
+  }
   const isProtected = pathname.startsWith("/dashboard") || pathname.startsWith("/admin") || pathname.startsWith("/reset-password");
   const isAuthPage = pathname === "/login";
   const isHome = pathname === "/";
+  // every other public page needs no login check
+  if (!isProtected && !isAuthPage && !isHome) return NextResponse.next();
 
   // Public home page: anonymous visitors (no session cookie) pass straight through, with no extra lookup.
   if (isHome && !request.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"))) {
@@ -61,5 +69,6 @@ export async function middleware(request) {
 }
 
 export const config = {
-  matcher: ["/", "/dashboard/:path*", "/admin/:path*", "/reset-password", "/login"]
+  // every page except Next's static files and images
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|sw.js|.*\\.(?:png|jpg|jpeg|webp|svg|gif|ico|woff2?|mp4|vtt)$).*)"]
 };
