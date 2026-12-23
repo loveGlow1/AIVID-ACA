@@ -71,7 +71,7 @@ async function checkout(req: Request) {
 
   // price always comes from the database, never from the browser
   const table = kind === "course" ? "academy_courses" : "academy_packages";
-  const cols = kind === "package" ? "id, title, price_ngn, published, scope" : "id, title, price_ngn, published";
+  const cols = kind === "package" ? "id, title, price_ngn, published, scope" : "id, title, price_ngn, published, delivery";
   const { data: item } = await sb.from(table).select(cols).eq("id", id).maybeSingle();
   if (!item || !item.published) throw new HttpError(404, "That item isn't available.");
 
@@ -79,7 +79,8 @@ async function checkout(req: Request) {
   if (kind === "package") {
     const { data: ready } = await sb.rpc("academy_ready_packages");
     if (!(ready || []).includes(id)) throw new HttpError(409, "This plan isn't available right now. Please check back soon.");
-  } else {
+  } else if (item.delivery !== "live") {
+    // a live-class course is taught by a person, so it does not need a recorded video to be on sale
     const r = await sb.from("academy_lessons").select("id", { count: "exact", head: true }).eq("course_id", id).not("video_path", "is", null);
     if ((r.count ?? 0) === 0) throw new HttpError(409, "This course isn't available right now. Please check back soon.");
   }

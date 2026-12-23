@@ -122,7 +122,9 @@ export default function CourseView({ course, outline, modules = [], files, plans
       {!owned && (
         <div className="cv-buy">
           <div>
-            {!outline.some((l) => l.has_video) && <span className="cv-novideo">No videos uploaded yet</span>}
+            {course.delivery === "live"
+              ? <span className="cv-novideo">Live classes on Zoom and Telegram</span>
+              : !outline.some((l) => l.has_video) && <span className="cv-novideo">No videos uploaded yet</span>}
             <span className="cv-buy-label">{best ? (sorted.length > 1 ? "From" : best.title) : "Price"}</span>
             <strong className="cv-buy-price">{naira(best ? best.price_ngn : course.price_ngn)}</strong>
             {best && <small>{best.viewing_days ? `${best.viewing_days} viewing days · within ${best.access_days} days` : best.access_days >= LIFETIME_DAYS ? "Lifetime access" : `${best.access_days}-day access`}{sorted.length > 1 ? ` · ${best.title}` : ""}</small>}

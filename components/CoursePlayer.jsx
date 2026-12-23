@@ -5,6 +5,7 @@ import Link from "next/link";
 import Icon from "@/components/Icon";
 import { preconnect } from "react-dom";
 import { SUPPORT_EMAIL, supportMailto } from "@/lib/support";
+import LiveClass from "@/components/LiveClass";
 import { useLive } from "@/lib/live";
 import { useMemo } from "react";
 import { getOffline, removeOffline, listOffline, purgeOffline, saveOffline } from "@/lib/offline";
@@ -365,7 +366,7 @@ export default function CoursePlayer({
             {videoState === "idle" && active && !lesson?.video_path && (
               <div className="dx-video-msg">
                 <Icon name="play" size={28} />
-                <p>{lessons.length === 0 ? "The first lesson is on its way to this course." : "This lesson has no video yet."}</p>
+                <p>{lessons.length === 0 ? (course.delivery === "live" ? "This course is taught live for now. See Live classes below to join." : "The first lesson is on its way to this course.") : "This lesson has no video yet."}</p>
                 {access.viewing && <p className="dx-video-sub">A viewing day is only used when you press play, so nothing is used while you wait.</p>}
               </div>
             )}
@@ -561,6 +562,8 @@ export default function CoursePlayer({
           )}
           <button type="button" className="auth-link" onClick={onBrowse}>Browse more courses</button>
         </section>
+
+        {course.delivery === "live" && <LiveClass course={course} />}
 
         <section className="dx-downloads">
           <h3><Icon name="headset" size={20} /> Need help?</h3>
