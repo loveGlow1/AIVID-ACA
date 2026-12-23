@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { callPay, supportUrl } from "@/lib/payments";
-import { naira, LIFETIME_DAYS } from "@/lib/academy";
+import { naira, planTerms, LIFETIME_DAYS } from "@/lib/academy";
 import Brand from "@/components/Logo";
 
 export default function CheckoutForm() {
@@ -25,8 +25,8 @@ export default function CheckoutForm() {
 
   useEffect(() => {
     (async () => {
-      if (!["course", "package"].includes(kind) || !id) return setState("missing");
-      const table = kind === "course" ? "academy_courses" : "academy_packages";
+      if (!["course", "package", "renewal"].includes(kind) || !id) return setState("missing");
+      const table = kind === "package" ? "academy_packages" : "academy_courses";
       const [{ data }, { data: s }] = await Promise.all([
         supabase.from(table).select("*").eq("id", id).eq("published", true).maybeSingle(),
         supabase.auth.getSession()
@@ -80,10 +80,10 @@ export default function CheckoutForm() {
         <h1>Checkout</h1>
         <div className="co-item">
           <div>
-            <strong>{item.title}</strong>
-            <small>{item.viewing_days ? `${item.viewing_days} viewing days · ${item.access_days}-day window` : item.access_days >= LIFETIME_DAYS ? "Lifetime access" : `${item.access_days}-day access`}{kind === "package" ? " · plan" : ""}</small>
+            <strong>{kind === "renewal" ? `${item.title}: renew the video` : item.title}</strong>
+            <small>{kind === "renewal" ? "Video access until your month ends. PDF and downloads are unchanged." : planTerms(item)}{kind === "package" ? " · plan" : ""}</small>
           </div>
-          <span className="co-price">{naira(item.price_ngn)}</span>
+          <span className="co-price">{naira(kind === "renewal" ? item.renewal_price_ngn : item.price_ngn)}</span>
         </div>
 
         {existing ? (
@@ -105,7 +105,11 @@ export default function CheckoutForm() {
               </>
             )}
             <p className="co-note">
-              {item.viewing_days
+              {kind === "renewal"
+                ? "One-time payment. Your video opens again right away and stays open until your month of access ends. After that the full price applies for the next month."
+                : item.video_days
+                ? `One-time payment for ${item.video_days} days of video and ${item.access_days} days of PDF and downloads, starting when your payment is confirmed. After the video ends you can renew it for ${naira(item.renewal_price_ngn || 0)} until day ${item.access_days}. It does not renew automatically.`
+                : item.viewing_days
                 ? `One-time payment for ${item.viewing_days} viewing days. Use them on any days within ${item.access_days} days of payment. A day counts only when you press play. It does not renew automatically.`
                 : item.access_days >= LIFETIME_DAYS
                 ? "One-time payment for lifetime access."
@@ -113,7 +117,7 @@ export default function CheckoutForm() {
             </p>
             {error && <p className="auth-msg error" role="alert">{error}</p>}
             <button className="btn btn-primary auth-submit" disabled={busy}>
-              {busy ? "Opening Paystack…" : `Pay ${naira(item.price_ngn)} with Paystack`}
+              {busy ? "Opening Paystack…" : `Pay ${naira(kind === "renewal" ? item.renewal_price_ngn : item.price_ngn)} with Paystack`}
             </button>
           </form>
         )}

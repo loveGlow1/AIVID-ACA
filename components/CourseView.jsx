@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import Icon from "@/components/Icon";
 import MotionThumb from "@/components/MotionThumb";
 import { callPay } from "@/lib/payments";
-import { naira, fmtDuration, fmtTotal, LIFETIME_DAYS, groupByModule, numberedTitle, transcriptFromVtt, vttBlobUrl } from "@/lib/academy";
+import { naira, fmtDuration, fmtTotal, planTerms, LIFETIME_DAYS, groupByModule, numberedTitle, transcriptFromVtt, vttBlobUrl } from "@/lib/academy";
 
 /**
  * Public course page player. Lesson 1 (the free preview) loads straight away for everyone.
@@ -100,7 +100,7 @@ export default function CourseView({ course, outline, modules = [], files, plans
         <Link key={p.id} href={`/checkout?kind=package&id=${p.id}`} className="cv-plan">
           <span>
             <strong>{p.title}</strong>
-            <small>{p.viewing_days ? `${p.viewing_days} viewing days · within ${p.access_days} days` : p.access_days >= LIFETIME_DAYS ? "Lifetime access" : `${p.access_days}-day access`}</small>
+            <small>{planTerms(p)}</small>
           </span>
           <b>{naira(p.price_ngn)}<em>Pay with Paystack →</em></b>
         </Link>
@@ -127,7 +127,7 @@ export default function CourseView({ course, outline, modules = [], files, plans
               : !outline.some((l) => l.has_video) && <span className="cv-novideo">No videos uploaded yet</span>}
             <span className="cv-buy-label">{best ? (sorted.length > 1 ? "From" : best.title) : "Price"}</span>
             <strong className="cv-buy-price">{naira(best ? best.price_ngn : course.price_ngn)}</strong>
-            {best && <small>{best.viewing_days ? `${best.viewing_days} viewing days · within ${best.access_days} days` : best.access_days >= LIFETIME_DAYS ? "Lifetime access" : `${best.access_days}-day access`}{sorted.length > 1 ? ` · ${best.title}` : ""}</small>}
+            {best && <small>{planTerms(best)}{sorted.length > 1 ? ` · ${best.title}` : ""}</small>}
           </div>
           {best ? (
             <button type="button" className="btn btn-primary" disabled={paying} onClick={() => payNow(best)}>

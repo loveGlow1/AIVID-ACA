@@ -30,7 +30,8 @@ export default function QuickBuy({ supabase, course, offer, ready, img, lessons,
   }
 
   const terms = offer
-    ? offer.viewing_days ? `${offer.viewing_days} viewing days, use them on any days within ${offer.access_days} days. A day counts only when you press play.`
+    ? offer.video_days ? `${offer.video_days} days of video and ${offer.access_days} days of PDF and downloads, one payment. After the video ends you can renew it until day ${offer.access_days}.`
+      : offer.viewing_days ? `${offer.viewing_days} viewing days, use them on any days within ${offer.access_days} days. A day counts only when you press play.`
       : offer.access_days >= LIFETIME_DAYS ? "Lifetime access, one payment." : `${offer.access_days}-day access, one payment. No auto-renewal.`
     : "";
 

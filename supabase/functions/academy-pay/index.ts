@@ -67,7 +67,28 @@ async function checkout(req: Request) {
       throw new HttpError(409, "This email already has an account. Please sign in to renew or buy more courses.", "existing_user");
     }
   }
-  if (!["course", "package"].includes(kind) || !UUID.test(String(id))) throw new HttpError(400, "Choose something to buy.");
+  if (!["course", "package", "renewal"].includes(kind) || !UUID.test(String(id))) throw new HttpError(400, "Choose something to buy.");
+
+  // Renewing the video of a course whose video window ended while the month of PDF and downloads is still open.
+  if (kind === "renewal") {
+    if (!signedIn) throw new HttpError(401, "Sign in to renew your video access.", "sign_in");
+    const { data: uid } = await sb.rpc("academy_find_user", { p_email: cleanEmail });
+    const { data: course } = await sb.from("academy_courses").select("id, title, published, renewal_price_ngn").eq("id", id).maybeSingle();
+    if (!uid || !course || !course.published || !course.renewal_price_ngn) throw new HttpError(404, "That can't be renewed.");
+    const nowIso = new Date().toISOString();
+    const r = await sb.from("academy_purchases").select("id", { count: "exact", head: true })
+      .eq("user_id", uid).eq("course_id", id).not("video_expires_at", "is", null).lte("video_expires_at", nowIso).gt("expires_at", nowIso);
+    if ((r.count ?? 0) === 0) throw new HttpError(409, "Your video access is still open, or your month has ended. If it has ended, buy the course again.");
+    const site = (Deno.env.get("SITE_URL") || "https://aivid-aca.vercel.app").replace(/\/$/, "");
+    const reference = `aa_${randomHex(16)}`;
+    const { error } = await sb.from("academy_orders").insert({ reference, email: cleanEmail, full_name: cleanName, kind: "renewal", course_id: id, package_id: null, amount_ngn: course.renewal_price_ngn });
+    if (error) throw new HttpError(500, "Could not start checkout.");
+    const init = await paystack("/transaction/initialize", {
+      method: "POST",
+      body: JSON.stringify({ email: cleanEmail, amount: course.renewal_price_ngn * 100, currency: "NGN", reference, callback_url: `${site}/welcome`, metadata: { kind, item_id: id, item_title: course.title, full_name: cleanName } })
+    });
+    return json({ authorization_url: init.authorization_url, reference });
+  }
 
   // price always comes from the database, never from the browser
   const table = kind === "course" ? "academy_courses" : "academy_packages";
@@ -156,6 +177,7 @@ async function fulfil(reference: string) {
 
 // Emails the buyer a receipt and a welcome the first time an order is fulfilled (and tells the owner about the sale).
 async function sendConfirmation(order: any) {
+  if (order.kind === "renewal") return; // a video renewal has no new courses to list; the receipt comes from Paystack
   const env = { apiKey: Deno.env.get("RESEND_API_KEY"), from: Deno.env.get("MAIL_FROM"), replyTo: Deno.env.get("SUPPORT_EMAIL") || "support@quickstark.tech" };
   if (!env.apiKey || !env.from) return; // email is not set up yet: payments carry on as normal
   // claim the right to send, so a retry or a second webhook never sends it twice

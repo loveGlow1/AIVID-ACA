@@ -12,7 +12,7 @@ import QuickBuy from "@/components/QuickBuy";
 import { listOffline, removeOffline, rememberUser, rememberedUser, forgetUser } from "@/lib/offline";
 import SupportCenter from "@/components/SupportCenter";
 import OfflineCheck from "@/components/OfflineCheck";
-import { naira, fmtDate, daysLeft, isLifetime, thumbUrl, safeName, downloadPrivate, FALLBACK_THUMBS, titleCase, fmtTotal, LIFETIME_DAYS, squareAvatar } from "@/lib/academy";
+import { naira, fmtDate, daysLeft, isLifetime, accessText, thumbUrl, safeName, downloadPrivate, FALLBACK_THUMBS, titleCase, fmtTotal, LIFETIME_DAYS, squareAvatar } from "@/lib/academy";
 import "./dashboard.css";
 import Brand from "@/components/Logo";
 
@@ -111,7 +111,7 @@ export default function Dashboard() {
       supabase.from("academy_purchases").select("*").eq("user_id", u.id).order("purchased_at", { ascending: false }),
       supabase.from("academy_progress").select("*").eq("user_id", u.id),
       supabase.from("academy_orders").select("id,reference,kind,package_id,course_id,amount_ngn,status,paid_at").eq("user_id", u.id).order("created_at", { ascending: false }),
-      supabase.from("academy_packages").select("id,title,price_ngn,access_days,viewing_days,scope").eq("published", true).order("price_ngn"),
+      supabase.from("academy_packages").select("id,title,price_ngn,access_days,viewing_days,video_days,scope").eq("published", true).order("price_ngn"),
       supabase.from("academy_package_courses").select("package_id,course_id"),
       supabase.from("academy_view_days").select("*").eq("user_id", u.id),
       supabase.from("academy_course_files").select("*").order("position"),
@@ -188,6 +188,7 @@ export default function Dashboard() {
   // Access per course. A pass works while its window is open and, for viewing-day passes, while a viewing day is left
   // (or today is already counted). Whichever of the student's passes is usable wins.
   const lagosToday = new Date(now).toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
+  const packageScope = useMemo(() => Object.fromEntries(packages.map((p) => [p.id, p.scope])), [packages]);
   const accessByCourse = useMemo(() => {
     const m = {};
     const countedToday = new Set(viewDays.filter((v) => v.day === lagosToday).map((v) => v.course_id));
@@ -196,16 +197,32 @@ export default function Dashboard() {
       const allowed = p.viewing_days_allowed;
       const used = viewDays.filter((v) => v.purchase_id === p.id).length;
       const today = countedToday.has(p.course_id);
-      const usable = windowOpen && (allowed == null || today || used < allowed);
-      const cand = { expiresAt: p.expires_at, windowOpen, usable, viewing: allowed == null ? null : { allowed, used, today } };
+      const filesOpen = windowOpen && (allowed == null || today || used < allowed); // PDF and downloads follow the whole window
+      const videoEnd = p.video_expires_at ? new Date(p.video_expires_at).getTime() : null; // some plans open the video for a shorter time
+      const usable = filesOpen && (videoEnd == null || videoEnd > now);
+      const forever = isLifetime(p.expires_at);
+      const lifetime = forever && packageScope[p.package_id] === "all"; // only the bundle is lifetime
+      const cand = { expiresAt: p.expires_at, videoExpiresAt: p.video_expires_at, windowOpen, usable, filesOpen, lifetime, gift: forever && !lifetime, viewing: allowed == null ? null : { allowed, used, today } };
       const cur = m[p.course_id];
-      const better = !cur || (cand.usable && !cur.usable) || (cand.usable === cur.usable && new Date(cand.expiresAt) > new Date(cur.expiresAt));
+      const better = !cur || (cand.usable && !cur.usable) || (cand.usable === cur.usable && cand.filesOpen && !cur.filesOpen) || (cand.usable === cur.usable && cand.filesOpen === cur.filesOpen && new Date(cand.expiresAt) > new Date(cur.expiresAt));
       if (better) m[p.course_id] = cand;
     });
-    Object.values(m).forEach((a) => { a.active = a.usable; a.reason = a.usable ? null : a.windowOpen ? "used" : "ended"; });
+    Object.values(m).forEach((a) => { a.active = a.usable; a.filesActive = a.filesOpen; a.reason = a.usable ? null : a.filesOpen ? "video_ended" : a.windowOpen ? "used" : "ended"; });
     return m;
-  }, [purchases, viewDays, now, lagosToday]);
+  }, [purchases, viewDays, now, lagosToday, packageScope]);
 
+  // the one-line state of a course on its card
+  const courseStatus = (a) => {
+    if (!a) return "NOT UNLOCKED";
+    if (a.lifetime) return "YOURS · LIFETIME ACCESS";
+    if (a.gift) return "YOURS · FULL ACCESS (GIFT)";
+    if (a.active) {
+      if (a.videoExpiresAt) return `YOURS · VIDEO ${daysLeft(a.videoExpiresAt)} DAY${daysLeft(a.videoExpiresAt) === 1 ? "" : "S"} LEFT`;
+      if (a.viewing) return `YOURS · ${a.viewing.allowed - a.viewing.used} VIEWING DAY${a.viewing.allowed - a.viewing.used === 1 ? "" : "S"} LEFT`;
+      return `YOURS · ${daysLeft(a.expiresAt)} DAYS LEFT`;
+    }
+    return a.reason === "video_ended" ? "VIDEO ENDED · PDF AND DOWNLOADS OPEN" : a.reason === "used" ? "VIEWING DAYS USED" : "ACCESS ENDED";
+  };
   const purchasedCourses = courses.filter((c) => accessByCourse[c.id]);
   const selected =
     purchasedCourses.find((c) => c.id === selectedId) ||
@@ -271,7 +288,10 @@ export default function Dashboard() {
       const a = accessByCourse[c.id];
       if (!a) return;
       const left = Math.ceil((new Date(a.expiresAt).getTime() - Math.max(now, Date.now())) / 86400000);
-      if (a.active && !isLifetime(a.expiresAt) && left <= 5) {
+      if (a.reason === "video_ended") {
+        const renew = !!c.renewal_price_ngn;
+        out.push({ key: `video-${c.id}`, title: `${c.title}: video access has ended`, sub: `PDF and downloads stay open until ${fmtDate(a.expiresAt)}`, cta: renew ? `Renew video · ${naira(c.renewal_price_ngn)}` : "Renew", href: renew ? `/checkout?kind=renewal&id=${c.id}` : `/checkout?kind=course&id=${c.id}` });
+      } else if (a.active && !a.lifetime && !a.gift && left <= 5) {
         out.push({ key: `soon-${c.id}`, title: `${c.title} ends in ${left} day${left === 1 ? "" : "s"}`, sub: `Access until ${fmtDate(a.expiresAt)}`, cta: "Renew", href: `/checkout?kind=course&id=${c.id}` });
       } else if (!a.active && -left <= 14) {
         out.push({ key: `ended-${c.id}`, title: `${c.title} access has ended`, sub: `Ended ${fmtDate(a.expiresAt)}`, cta: "Renew", href: `/checkout?kind=course&id=${c.id}` });
@@ -684,7 +704,7 @@ export default function Dashboard() {
                   const img = thumbUrl(supabase, c.thumbnail_path) || FALLBACK_THUMBS[c.slug];
                   const offer = offers[c.id];
                   const isBundle = c.slug === "complete-ai-video-bundle";
-                  const status = !a ? "NOT UNLOCKED" : a.active ? (isLifetime(a.expiresAt) ? "YOURS · LIFETIME ACCESS" : (a.viewing ? `YOURS · ${a.viewing.allowed - a.viewing.used} VIEWING DAY${a.viewing.allowed - a.viewing.used === 1 ? "" : "S"} LEFT` : `YOURS · ${daysLeft(a.expiresAt)} DAYS LEFT`)) : (a.reason === "used" ? "VIEWING DAYS USED" : "ACCESS ENDED");
+                  const status = courseStatus(a);
                   return (
                     <article className="dx-course clickable" key={c.id} onClick={() => (a ? openCourse(c.id) : setQuick(c))}>
                       <div className="dx-course-imgwrap">
@@ -707,7 +727,7 @@ export default function Dashboard() {
                             {percent(c) === 0 ? "Start Course" : percent(c) === 100 ? "Review Course" : "Continue Course"} →
                           </button>
                         ) : a ? (
-                          <Link className="dx-solid-btn" href={`/checkout?kind=course&id=${c.id}`} onClick={(e) => e.stopPropagation()}>Renew access — {naira(c.price_ngn)}</Link>
+                          <Link className="dx-solid-btn" href={a.reason === "video_ended" && c.renewal_price_ngn ? `/checkout?kind=renewal&id=${c.id}` : `/checkout?kind=course&id=${c.id}`} onClick={(e) => e.stopPropagation()}>{a.reason === "video_ended" && c.renewal_price_ngn ? `Renew video — ${naira(c.renewal_price_ngn)}` : `Renew access — ${naira(c.price_ngn)}`}</Link>
                         ) : (
                           <button type="button" className="dx-solid-btn" onClick={(e) => { e.stopPropagation(); setQuick(c); }}>{isBundle ? "Get Bundle" : "Unlock Course"} →</button>
                         )}
@@ -733,7 +753,7 @@ export default function Dashboard() {
                     <article className="dx-course clickable" key={c.id} onClick={() => openCourse(c.id)}>
                       <div className="dx-course-imgwrap">{img ? <MotionThumb src={img} alt={c.title} shape="wide" /> : <div className="dx-course-ph"><Icon name="play" size={30} /></div>}</div>
                       <div className="dx-course-body">
-                        <small>{a.active ? (isLifetime(a.expiresAt) ? "LIFETIME ACCESS" : a.viewing ? `${a.viewing.allowed - a.viewing.used} VIEWING DAY${a.viewing.allowed - a.viewing.used === 1 ? "" : "S"} LEFT` : `${daysLeft(a.expiresAt)} DAYS LEFT`) : a.reason === "used" ? "VIEWING DAYS USED" : "ACCESS ENDED"}</small>
+                        <small>{courseStatus(a).replace("YOURS · ", "")}</small>
                         <h3>{c.title}</h3>
                         <div className="dx-progress-info">
                           <span>{percent(c)}% completed</span>
@@ -745,7 +765,7 @@ export default function Dashboard() {
                             {percent(c) === 0 ? "Start Course" : percent(c) === 100 ? "Review Course" : "Continue Course"} →
                           </button>
                         ) : (
-                          <Link className="dx-solid-btn" href={`/checkout?kind=course&id=${c.id}`} onClick={(e) => e.stopPropagation()}>Renew access — {naira(c.price_ngn)}</Link>
+                          <Link className="dx-solid-btn" href={a.reason === "video_ended" && c.renewal_price_ngn ? `/checkout?kind=renewal&id=${c.id}` : `/checkout?kind=course&id=${c.id}`} onClick={(e) => e.stopPropagation()}>{a.reason === "video_ended" && c.renewal_price_ngn ? `Renew video — ${naira(c.renewal_price_ngn)}` : `Renew access — ${naira(c.price_ngn)}`}</Link>
                         )}
                       </div>
                     </article>
@@ -759,7 +779,7 @@ export default function Dashboard() {
             const ext = (path) => path?.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase() || "";
             const when = (d) => (d ? `${new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} • ${new Date(d).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : "");
             const fmtSize = (b) => (b >= 1073741824 ? `${(b / 1073741824).toFixed(1)} GB` : b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
-            const active = purchasedCourses.filter((c) => accessByCourse[c.id]?.active);
+            const active = purchasedCourses.filter((c) => accessByCourse[c.id]?.filesActive); // PDF and downloads follow the whole window, the video may end earlier
             const imgOf = (c) => thumbUrl(supabase, c.thumbnail_path) || FALLBACK_THUMBS[c.slug];
             const rows = [];
             active.forEach((c) => {
@@ -917,7 +937,7 @@ export default function Dashboard() {
                         <div className="dx-file" key={p.id}>
                           <div>
                             <h3>{c?.title || "Course"}</h3>
-                            <p>Bought {fmtDate(p.purchased_at)} · {live ? (isLifetime(p.expires_at) ? "lifetime access" : `expires ${fmtDate(p.expires_at)}`) : `expired ${fmtDate(p.expires_at)}`}</p>
+                            <p>Bought {fmtDate(p.purchased_at)} · {live ? (isLifetime(p.expires_at) ? (packageScope[p.package_id] === "all" ? "lifetime access" : "full access, no end date (gift)") : p.video_expires_at ? `video until ${fmtDate(p.video_expires_at)} · PDF and downloads until ${fmtDate(p.expires_at)}` : `expires ${fmtDate(p.expires_at)}`) : `expired ${fmtDate(p.expires_at)}`}</p>
                             {(() => {
                               const o = orders.find((x) => x.id === p.order_id);
                               return o ? <p className="dx-ref">{o.kind === "package" ? `${packageNames[o.package_id] || "Plan"} · ` : ""}{naira(o.amount_ngn)} · ref {o.reference}</p> : null;

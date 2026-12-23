@@ -2,9 +2,9 @@
 
 import React, { useState } from "react";
 import Icon from "@/components/Icon";
-import { naira, slugify, LIFETIME_DAYS } from "@/lib/academy";
+import { naira, slugify, planTerms, LIFETIME_DAYS } from "@/lib/academy";
 
-const terms = (p) => (p.access_days >= LIFETIME_DAYS ? "Lifetime access" : p.viewing_days ? `${p.viewing_days} viewing days within ${p.access_days} days` : `${p.access_days}-day access`);
+const terms = (p) => planTerms(p);
 
 export default function PlansTab({ ctx }) {
   const { supabase, say, reload, packages, pkgCourses, courses, lessons, readyIds } = ctx;
