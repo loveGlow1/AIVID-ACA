@@ -1,9 +1,7 @@
 -- PR 1: modules, lesson goals and lesson descriptions.
--- NOT APPLIED. Show this file to the owner first. Run it once, in the Supabase SQL editor or with `supabase db push`.
--- It runs as one transaction: if any step fails, or if it is run a second time, it stops with an error and changes nothing.
+-- APPLIED to the live project on 2026-12-23 (recorded there as version 20261223101746). Do not run it again.
 -- Nothing here removes or rewrites existing data. Lessons with no module keep working exactly as before.
 
-begin;
 
 -- 1. Modules: a named group of lessons inside one course (for example "Lesson 1: Your first cinematic AI video").
 create table if not exists public.academy_modules (
@@ -52,4 +50,3 @@ $function$;
 revoke all on function public.academy_course_outline(uuid) from public;
 grant execute on function public.academy_course_outline(uuid) to anon, authenticated, service_role;
 
-commit;
