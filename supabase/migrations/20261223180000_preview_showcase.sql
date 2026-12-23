@@ -1,5 +1,5 @@
 -- Room for each course's opening preview (courses.preview_path, already in the table) and its quick "What you'll make" clips.
--- NOT YET APPLIED to the live project: review first.
+-- APPLIED to the live project on 2026-12-23 (recorded there as preview_showcase). Do not run it again.
 -- The clips live in the public academy-previews bucket (admins write, anyone can watch), like the opening preview.
 create table if not exists public.academy_showcase (
   id uuid primary key default gen_random_uuid(),
