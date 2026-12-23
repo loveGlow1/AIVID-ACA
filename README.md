@@ -16,7 +16,7 @@ Course data, lessons, progress, purchases and downloads are read from Supabase. 
 
 Working: Supabase sign-in, pay-first checkout with Paystack, private videos and PDFs through signed URLs, the student player, and the `/admin` area.
 
-Not built yet: quizzes, project upload and feedback, captions and transcripts, certificates. Course modules and lesson goals are added by `supabase/migrations/20261223000000_modules_and_lesson_details.sql`, which must be applied by the owner before they appear.
+Not built yet: quizzes, project upload and feedback, captions and transcripts, certificates. Course modules and lesson goals are added by `supabase/migrations/20261223101746_academy_modules_and_lesson_details.sql` (already applied to the live project).
 
 ## Auth (Supabase)
 
