@@ -191,3 +191,22 @@ a.adm-act { text-decoration: none; }
 .adm-gift-result ul{margin:6px 0 10px;padding-left:18px}
 .adm-pw{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .adm-pw code{font-size:18px;letter-spacing:.04em;padding:8px 12px;border-radius:8px;background:#0a0a0a;border:1px solid #1f2a22;user-select:all;overflow-wrap:anywhere}
+
+/* Lesson slots: filled stay filled, open ones invite a video, new ones come after the last lesson */
+.adm-slot.occ { border-style: solid; border-color: rgba(88,225,127,.35); background: rgba(88,225,127,.06); color: #cfe9d6; cursor: default; }
+.adm-slot.occ:hover { color: #cfe9d6; background: rgba(88,225,127,.06); border-color: rgba(88,225,127,.35); }
+.adm-slot.occ .q-num { opacity: 1; }
+.adm-slot.pend { border-style: solid; border-color: #e0a92a; background: rgba(224,169,42,.08); color: #f4e3b0; cursor: default; }
+.adm-slot.pend .q-num { background: rgba(224,169,42,.18); color: #e0a92a; opacity: 1; }
+.adm-slot b { color: #fff; font-weight: 600; }
+.adm-slot span:last-of-type { min-width: 0; overflow-wrap: anywhere; }
+.adm-slotmap { margin-bottom: 14px; }
+
+.adm-slot-li .adm-slot { flex: 1; min-width: 0; }
+@media (max-width: 560px) {
+  /* each waiting video: number on the left, then its title, notes, state and buttons stacked in one column */
+  .adm-queue li:not(.adm-slot-li) { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 8px 10px; align-items: start; }
+  .adm-queue li:not(.adm-slot-li) .q-main, .adm-queue li:not(.adm-slot-li) .q-state, .adm-queue li:not(.adm-slot-li) .q-tools { grid-column: 2; }
+  .adm-queue li:not(.adm-slot-li) .q-state { text-align: left; min-width: 0; }
+  .adm-queue li:not(.adm-slot-li) .q-main input { width: 100%; }
+}

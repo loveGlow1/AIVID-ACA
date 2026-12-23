@@ -44,7 +44,7 @@ export default function Admin() {
     const { data: admin } = await supabase.from("academy_admins").select("user_id").eq("user_id", user.id).maybeSingle();
     if (!admin) return setState("denied");
     const [c, l, pk, pc, o, cf, lt, rd, dl, sm, md, lc, tr] = await Promise.all([
-      supabase.from("academy_courses").select("*").order("created_at"),
+      supabase.from("academy_courses").select("*").order("price_ngn").order("created_at"),
       supabase.from("academy_lessons").select("*").order("position"),
       supabase.from("academy_packages").select("*").order("price_ngn"),
       supabase.from("academy_package_courses").select("*"),

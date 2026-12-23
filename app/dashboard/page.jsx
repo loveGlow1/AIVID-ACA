@@ -97,12 +97,12 @@ export default function Dashboard() {
       return setLoading(false);
     }
     const [c, l, p, pr, o, pk, pkc, vd, cf, rd, dl, sm, md] = await Promise.all([
-      supabase.from("academy_courses").select("*").eq("published", true).order("created_at"),
+      supabase.from("academy_courses").select("*").eq("published", true).order("price_ngn").order("created_at"),
       supabase.from("academy_lessons").select("*").order("position"),
       supabase.from("academy_purchases").select("*").eq("user_id", u.id).order("purchased_at", { ascending: false }),
       supabase.from("academy_progress").select("*").eq("user_id", u.id),
       supabase.from("academy_orders").select("id,reference,kind,package_id,course_id,amount_ngn,status,paid_at").eq("user_id", u.id).order("created_at", { ascending: false }),
-      supabase.from("academy_packages").select("id,title,price_ngn,access_days,viewing_days,scope").eq("published", true),
+      supabase.from("academy_packages").select("id,title,price_ngn,access_days,viewing_days,scope").eq("published", true).order("price_ngn"),
       supabase.from("academy_package_courses").select("package_id,course_id"),
       supabase.from("academy_view_days").select("*").eq("user_id", u.id),
       supabase.from("academy_course_files").select("*").order("position"),
