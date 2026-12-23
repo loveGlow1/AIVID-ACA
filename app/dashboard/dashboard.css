@@ -649,8 +649,8 @@ a.dx-solid-btn, a.dx-outline-btn { text-decoration: none; }
 /* ===== phone polish ===== */
 .dx-course-body small { font-size: 11px; }
 @media (max-width: 700px) {
-  /* course player tabs: all four fit, no sideways scrolling */
-  .dx-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; overflow: visible; }
+  /* course player tabs: all five fit, no sideways scrolling */
+  .dx-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; overflow: visible; }
   .dx-tabs button { flex-direction: column; gap: 4px; padding: 10px 2px; font-size: 12px; text-align: center; line-height: 1.2; justify-content: center; }
   .dx-tabs button svg { width: 18px; height: 18px; }
   .dx-back, .dx-lesson, .dx-tabs button, .dx-sidebar a, .dx-sidebar button { min-height: 44px; }

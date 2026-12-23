@@ -31,7 +31,7 @@ function PlayerModal({ supabase, lesson, onClose }) {
   );
 }
 
-function LessonRow({ l, i, total, plans, tierIds, busy, ops, pdfStats, modules, modulesReady }) {
+function LessonRow({ l, i, total, plans, tierIds, busy, ops, pdfStats, modules, modulesReady, hasCaptions }) {
   const [title, setTitle] = useState(l.title);
   const [showPlans, setShowPlans] = useState(false);
   useEffect(() => setTitle(l.title), [l.title]);
@@ -70,6 +70,9 @@ function LessonRow({ l, i, total, plans, tierIds, busy, ops, pdfStats, modules, 
           <button type="button" className="adm-b" onClick={() => setShowPlans((v) => !v)} aria-expanded={showPlans}>
             {limited ? `Only in: ${planNames.join(", ") || "selected plans"}` : "In all plans"} ▾
           </button>
+          {hasCaptions
+            ? <><span className="adm-b ok">Captions ✓</span><button type="button" className="adm-b" onClick={() => ops.removeCaptions(l)}>Remove captions</button></>
+            : <label className="adm-b adm-file" title="Upload the .vtt caption file. The transcript is made from it automatically.">+ Captions (.vtt)<input type="file" accept=".vtt,text/vtt" hidden onChange={(e) => { ops.addCaptions(l, e.target.files[0]); e.target.value = ""; }} /></label>}
           {l.pdf_path
             ? <span className="adm-b ok">PDF guide ✓{pdfStats ? ` · ${pdfStats.students} student${pdfStats.students === 1 ? "" : "s"} · ${pdfStats.total} download${pdfStats.total === 1 ? "" : "s"}` : ""} <button type="button" className="adm-link" onClick={() => ops.removePdf(l)}>remove</button></span>
             : <label className="adm-b adm-file">+ PDF guide<input type="file" accept="application/pdf" hidden onChange={(e) => { ops.addPdf(l, e.target.files[0]); e.target.value = ""; }} /></label>}
@@ -121,7 +124,7 @@ function LessonRow({ l, i, total, plans, tierIds, busy, ops, pdfStats, modules, 
 }
 
 export default function VideosTab({ ctx }) {
-  const { supabase, courses, lessons, files, tiers, packages, pkgCourses, reload, say, downloads = [], modules: allModules = [], modulesReady = false } = ctx;
+  const { supabase, courses, lessons, files, tiers, packages, pkgCourses, reload, say, downloads = [], modules: allModules = [], modulesReady = false, contentIds = [] } = ctx;
   const [courseId, setCourseId] = useState(null);
   const [queue, setQueue] = useState([]); // {key, file, title, status, pct, error}
   const [firstPreview, setFirstPreview] = useState(true);
@@ -266,6 +269,21 @@ export default function VideosTab({ ctx }) {
     }
   };
   const ops = {
+    async addCaptions(l, file) {
+      if (!file) return;
+      const text = (await file.text()).replace(/^\uFEFF/, "");
+      if (!text.trimStart().startsWith("WEBVTT")) return say("That file is not a WebVTT caption file. It must start with the word WEBVTT. Use the .vtt file, not the .srt.", "error");
+      if (text.length > 200000) return say("That caption file is too large.", "error");
+      const { error } = await supabase.from("academy_lesson_content").upsert({ lesson_id: l.id, captions_vtt: text, updated_at: new Date().toISOString() }, { onConflict: "lesson_id" });
+      error ? fail(error) : say(`Captions saved for “${l.title}”. The transcript is made from them.`);
+      reload();
+    },
+    async removeCaptions(l) {
+      if (!confirm(`Remove the captions and transcript for “${l.title}”?`)) return;
+      const { error } = await supabase.from("academy_lesson_content").delete().eq("lesson_id", l.id);
+      error ? fail(error) : say("Captions removed.");
+      reload();
+    },
     async saveDetail(l, patch, msg) {
       const { error } = await supabase.from("academy_lessons").update(patch).eq("id", l.id);
       error ? fail(error) : say(msg);
@@ -540,7 +558,7 @@ export default function VideosTab({ ctx }) {
             {replacePct !== null && <div className="adm-upload"><span>Uploading replacement… {Math.round(replacePct * 100)}%</span><div className="dx-progress"><div style={{ width: `${replacePct * 100}%` }} /></div></div>}
             {cl.length === 0 ? <p className="muted">No lessons yet. Add your first video above.</p> : (
               <ol className="adm-lessons">
-                {cl.map((l, i) => <LessonRow key={l.id} l={l} i={i} total={cl.length} plans={plans} tierIds={tiersOf(l.id)} busy={busy} ops={ops} pdfStats={l.pdf_path ? dlStats("pdf", l.id) : null} modules={modules} modulesReady={modulesReady} />)}
+                {cl.map((l, i) => <LessonRow key={l.id} l={l} i={i} total={cl.length} plans={plans} tierIds={tiersOf(l.id)} busy={busy} ops={ops} pdfStats={l.pdf_path ? dlStats("pdf", l.id) : null} modules={modules} modulesReady={modulesReady} hasCaptions={contentIds.includes(l.id)} />)}
               </ol>
             )}
           </section>

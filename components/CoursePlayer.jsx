@@ -6,10 +6,11 @@ import Icon from "@/components/Icon";
 import { useLive } from "@/lib/live";
 import { useMemo } from "react";
 import { getOffline, removeOffline, listOffline, purgeOffline, saveOffline } from "@/lib/offline";
-import { naira, fmtDate, daysLeft, isLifetime, fmtDuration, fmtTotal, downloadPrivate, safeName, groupByModule, numberedTitle } from "@/lib/academy";
+import { naira, fmtDate, daysLeft, isLifetime, fmtDuration, fmtTotal, downloadPrivate, safeName, groupByModule, numberedTitle, transcriptFromVtt, vttBlobUrl } from "@/lib/academy";
 
 const TABS = [
   ["Overview", "doc"],
+  ["Transcript", "doc"],
   ["Downloads", "download"],
   ["Reviews", "review"],
   ["Related Courses", "related"]
@@ -72,6 +73,26 @@ export default function CoursePlayer({
   const lesson = lessons[Math.min(idx, Math.max(lessons.length - 1, 0))];
   const active = access?.active;
 
+  // captions and transcript for the lesson being watched (a copy saved for offline use travels with the video)
+  const [content, setContent] = useState(null);
+  useEffect(() => {
+    let off = false;
+    setContent(null);
+    if (!lesson?.id) return;
+    (async () => {
+      const saved = await getOffline(lesson.id);
+      const fromSaved = saved && saved.userId === user.id ? { captions_vtt: saved.vtt || "", transcript: saved.transcript || "" } : null;
+      if (typeof navigator !== "undefined" && !navigator.onLine) { if (!off) setContent(fromSaved || { captions_vtt: "", transcript: "" }); return; }
+      const { data } = await supabase.from("academy_lesson_content").select("captions_vtt,transcript").eq("lesson_id", lesson.id).maybeSingle();
+      if (!off) setContent(data || fromSaved || { captions_vtt: "", transcript: "" });
+    })();
+    return () => { off = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lesson?.id, supabase]);
+  const captionUrl = useMemo(() => (content?.captions_vtt ? vttBlobUrl(content.captions_vtt) : null), [content]);
+  useEffect(() => () => { if (captionUrl) URL.revokeObjectURL(captionUrl); }, [captionUrl]);
+  const transcriptText = content?.transcript || transcriptFromVtt(content?.captions_vtt);
+
   // lessons included in the student's plan (some lessons can be limited to higher plans)
   const [openIds, setOpenIds] = useState(() => {
     try { const c = JSON.parse(localStorage.getItem(`aa_open_${course.id}`) || "null"); return c ? new Set(c) : null; } catch { return null; }
@@ -115,7 +136,7 @@ export default function CoursePlayer({
     setOffMsg("");
     setSaving({ id: lesson.id, pct: 0 });
     try {
-      await saveOffline(supabase, { lesson, userId: user.id, courseId: course.id, expiresAt: access?.expiresAt }, (pct) => setSaving({ id: lesson.id, pct }));
+      await saveOffline(supabase, { lesson, userId: user.id, courseId: course.id, expiresAt: access?.expiresAt, content }, (pct) => setSaving({ id: lesson.id, pct }));
       await refreshOffline();
       setOffMsg("Saved. This lesson now plays without internet.");
     } catch (e) { setOffMsg(e.message || "Could not save this lesson."); }
@@ -331,7 +352,9 @@ export default function CoursePlayer({
                 }}
                 onPause={() => save(false)}
                 onEnded={onEnded}
-              />
+              >
+                {captionUrl && <track kind="captions" srcLang="en" label="English" src={captionUrl} />}
+              </video>
             )}
             {videoState === "loading" && <div className="dx-video-msg">Loading video…</div>}
             {videoState === "error" && <div className="dx-video-msg err">{videoError}</div>}
@@ -431,6 +454,17 @@ export default function CoursePlayer({
                 {pdfLessons.length > 0 && <li><Icon name="check" size={14} /> Downloadable PDF guide{pdfLessons.length > 1 ? "s" : ""}</li>}
                 <li><Icon name="check" size={14} /> {isLifetime(access.expiresAt) ? "Lifetime access" : (access.viewing ? `${access.viewing.allowed} viewing days to use any time within your window. A day counts only when you press play.` : "Time-limited access: renew any time to keep watching")}</li>
               </ul>
+            </>
+          )}
+
+          {tab === "Transcript" && (
+            <>
+              <h2>Transcript</h2>
+              {lesson && <p className="muted">{numberedTitle(idx, lesson.title)}</p>}
+              {transcriptText
+                ? transcriptText.split(/\n{2,}/).map((para, k) => <p key={k}>{para}</p>)
+                : <p className="dx-empty-note">{active && isOpen(lesson) ? "There is no transcript for this lesson yet." : "The transcript opens together with the lesson."}</p>}
+              {captionUrl && <p className="muted">Captions are on the video: press the CC button in the video controls.</p>}
             </>
           )}
 
