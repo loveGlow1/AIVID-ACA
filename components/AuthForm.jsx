@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createClient, authConfigured } from "@/lib/supabase/client";
 import { supportUrl } from "@/lib/payments";
 import Brand from "@/components/Logo";
+import { SUPPORT_EMAIL } from "@/lib/support";
 
 function safeNext(value) {
   return value && value.startsWith("/") && !value.startsWith("//") ? value : "/dashboard";
@@ -45,7 +46,7 @@ export default function AuthForm() {
       redirectTo: `${location.origin}/auth/callback?next=/reset-password&flow=recovery`
     });
     if (error) return setError(error.message);
-    setNotice("If that email has an account, a reset link is on its way.");
+    setNotice(`If that email has an account, a reset link is on its way. It can take a few minutes, so check your spam folder. Nothing after 10 minutes? Email ${SUPPORT_EMAIL} and we will reset it for you.`);
   }
 
   return (
