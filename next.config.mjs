@@ -9,7 +9,11 @@ const security = [
 const nextConfig = {
   async headers() {
     return [
-      { source: "/:path*", headers: security },
+      { source: "/:path*", headers: [...security, { key: "X-Robots-Tag", value: "noai, noimageai" }] },
+      // private pages never belong in a search engine
+      ...["/dashboard/:path*", "/admin/:path*", "/login", "/signup", "/checkout", "/welcome", "/reset-password", "/auth/:path*"].map((source) => ({
+        source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, noai, noimageai" }]
+      })),
       // the offline helper must always be re-checked so updates reach everyone
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] }
     ];
