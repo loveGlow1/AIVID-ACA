@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "@/components/Icon";
+import { trashLesson, trashVideo } from "@/lib/trash";
 import { fmtDuration, fmtTotal, safeName, uploadWithProgress, readVideoDuration, readVideoInfo, webPlaybackWarning, MAX_VIDEO_MINUTES, MAX_VIDEO_SECONDS, groupByModule } from "@/lib/academy";
 
 const MB = 1048576;
@@ -377,18 +378,18 @@ export default function VideosTab({ ctx }) {
       setBusy(false); setReplacePct(null);
     },
     async removeVideo(l) {
-      if (!confirm(`Delete the video from “${l.title}”? The lesson stays so you can add a new video.`)) return;
-      await supabase.storage.from("academy-videos").remove([l.video_path]);
+      if (!confirm(`Delete the video from “${l.title}”? The lesson stays so you can add a new video. You can bring the video back from “Recently deleted” in the Courses tab.`)) return;
+      try { await trashVideo(supabase, l); } catch (e) { return fail(e); }
       const { error } = await supabase.from("academy_lessons").update({ video_path: null, duration_seconds: 0 }).eq("id", l.id);
-      error ? fail(error) : say("Video deleted.");
+      error ? fail(error) : say("Video removed. You can restore it under “Recently deleted” in the Courses tab.");
       reload();
     },
     async removeLesson(l) {
-      if (!confirm(`Delete the whole lesson “${l.title}” and its files? This can't be undone.`)) return;
-      if (l.video_path) await supabase.storage.from("academy-videos").remove([l.video_path]);
-      if (l.pdf_path) await supabase.storage.from("academy-files").remove([l.pdf_path]);
+      if (!confirm(`Delete the lesson “${l.title}”? You can bring it back, with its video, from “Recently deleted” in the Courses tab.`)) return;
+      try { await trashLesson(supabase, l, course?.title); } catch (e) { return fail(e); }
+      // the video and PDF files stay in storage, so the lesson can be restored whole
       const { error } = await supabase.from("academy_lessons").delete().eq("id", l.id);
-      if (error) fail(error); else { say("Lesson deleted. Episodes renumbered."); await saveOrder(byPosition(cl.filter((x) => x.id !== l.id))); return; }
+      if (error) fail(error); else { say("Lesson deleted. Restore it under “Recently deleted” in the Courses tab. Episodes renumbered."); await saveOrder(byPosition(cl.filter((x) => x.id !== l.id))); return; }
       reload();
     },
     async addPdf(l, file) {
@@ -453,7 +454,8 @@ export default function VideosTab({ ctx }) {
           return (
             <button key={c.id} type="button" className={c.id === courseId ? "active" : ""} onClick={() => setCourseId(c.id)}>
               <strong>{c.title}</strong>
-              <small><i className={n ? "dot ok" : "dot warn"} /> {n ? `${n} video${n === 1 ? "" : "s"}` : "No videos"} · {c.published ? "Published" : "Draft"}</small>
+              <small>₦{Number(c.price_ngn || 0).toLocaleString("en-NG")} · {!c.published ? "Draft" : n ? "Live" : "Coming soon"}</small>
+              <small><i className={n ? "dot ok" : "dot warn"} /> {n ? `${n} video${n === 1 ? "" : "s"}` : "No videos"}</small>
             </button>
           );
         })}
@@ -470,7 +472,7 @@ export default function VideosTab({ ctx }) {
           </section>
 
           <section className="adm-card">
-            <h2>Add videos <small>to {course.title}</small></h2>
+            <h2>Add videos <small>to {course.title} · ₦{Number(course.price_ngn || 0).toLocaleString("en-NG")}</small></h2>
             <label
               className={dragging ? "adm-drop over" : "adm-drop"}
               onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
