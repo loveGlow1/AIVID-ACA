@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "@/components/Icon";
-import { fmtDuration, fmtTotal, safeName, uploadWithProgress, readVideoDuration, readVideoInfo, webPlaybackWarning, MAX_VIDEO_MINUTES, MAX_VIDEO_SECONDS } from "@/lib/academy";
+import { fmtDuration, fmtTotal, safeName, uploadWithProgress, readVideoDuration, readVideoInfo, webPlaybackWarning, MAX_VIDEO_MINUTES, MAX_VIDEO_SECONDS, groupByModule } from "@/lib/academy";
 
 const MB = 1048576;
 const MAX_QUEUE = 5; // videos that can wait in the upload queue at once
@@ -31,7 +31,7 @@ function PlayerModal({ supabase, lesson, onClose }) {
   );
 }
 
-function LessonRow({ l, i, total, plans, tierIds, busy, ops, pdfStats }) {
+function LessonRow({ l, i, total, plans, tierIds, busy, ops, pdfStats, modules, modulesReady }) {
   const [title, setTitle] = useState(l.title);
   const [showPlans, setShowPlans] = useState(false);
   useEffect(() => setTitle(l.title), [l.title]);
@@ -74,6 +74,29 @@ function LessonRow({ l, i, total, plans, tierIds, busy, ops, pdfStats }) {
             ? <span className="adm-b ok">PDF guide ✓{pdfStats ? ` · ${pdfStats.students} student${pdfStats.students === 1 ? "" : "s"} · ${pdfStats.total} download${pdfStats.total === 1 ? "" : "s"}` : ""} <button type="button" className="adm-link" onClick={() => ops.removePdf(l)}>remove</button></span>
             : <label className="adm-b adm-file">+ PDF guide<input type="file" accept="application/pdf" hidden onChange={(e) => { ops.addPdf(l, e.target.files[0]); e.target.value = ""; }} /></label>}
         </div>
+        {modulesReady && (
+          <details style={{ marginTop: 8 }}>
+            <summary style={{ cursor: "pointer", color: "var(--muted)", fontSize: 13 }}>
+              Module, goal and description{l.module_id || l.goal || l.description ? " ✓" : ""}
+            </summary>
+            <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
+              <label style={{ display: "grid", gap: 4, fontSize: 13 }}>Module
+                <select value={l.module_id || ""} onChange={(e) => ops.saveDetail(l, { module_id: e.target.value || null }, "Module saved.")}>
+                  <option value="">No module</option>
+                  {modules.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+                </select>
+              </label>
+              <label style={{ display: "grid", gap: 4, fontSize: 13 }}>Goal: one sentence, shown to everyone who can see the course outline
+                <input key={`g-${l.id}-${l.goal}`} maxLength={200} defaultValue={l.goal || ""} placeholder="In this video, you will…"
+                  onBlur={(e) => e.target.value.trim() !== (l.goal || "") && ops.saveDetail(l, { goal: e.target.value.trim() }, "Goal saved.")} />
+              </label>
+              <label style={{ display: "grid", gap: 4, fontSize: 13 }}>Description: shown to signed-in students under the video. Do not put paid-only content here
+                <textarea key={`d-${l.id}-${l.description}`} rows={3} maxLength={1200} defaultValue={l.description || ""}
+                  onBlur={(e) => e.target.value.trim() !== (l.description || "") && ops.saveDetail(l, { description: e.target.value.trim() }, "Description saved.")} />
+              </label>
+            </div>
+          </details>
+        )}
         {showPlans && (
           <div className="adm-tiers" role="group" aria-label="Plans that include this lesson">
             <span>Shown in:</span>
@@ -98,7 +121,7 @@ function LessonRow({ l, i, total, plans, tierIds, busy, ops, pdfStats }) {
 }
 
 export default function VideosTab({ ctx }) {
-  const { supabase, courses, lessons, files, tiers, packages, pkgCourses, reload, say, downloads = [] } = ctx;
+  const { supabase, courses, lessons, files, tiers, packages, pkgCourses, reload, say, downloads = [], modules: allModules = [], modulesReady = false } = ctx;
   const [courseId, setCourseId] = useState(null);
   const [queue, setQueue] = useState([]); // {key, file, title, status, pct, error}
   const [firstPreview, setFirstPreview] = useState(true);
@@ -111,7 +134,12 @@ export default function VideosTab({ ctx }) {
 
   useEffect(() => { if (!courseId && courses.length) setCourseId(courses[0].id); }, [courses, courseId]);
   const course = courses.find((c) => c.id === courseId);
-  const cl = useMemo(() => lessons.filter((l) => l.course_id === courseId).sort((a, b) => (a.position - b.position) || String(a.created_at).localeCompare(String(b.created_at))), [lessons, courseId]);
+  const modules = useMemo(() => allModules.filter((m) => m.course_id === courseId).sort((a, b) => a.position - b.position), [allModules, courseId]);
+  // lessons in the order students see them: lessons with no module first, then each module in turn (just by position when there are no modules)
+  const cl = useMemo(() => {
+    const byPos = lessons.filter((l) => l.course_id === courseId).sort((a, b) => (a.position - b.position) || String(a.created_at).localeCompare(String(b.created_at)));
+    return groupByModule(modules, byPos).flatMap((g) => g.lessons.map((x) => x.lesson));
+  }, [lessons, courseId, modules]);
   const cFiles = files.filter((f) => f.course_id === courseId);
   const plans = packages.filter((p) => p.scope === "all" || pkgCourses.some((x) => x.package_id === p.id && x.course_id === courseId));
   const tiersOf = (id) => tiers.filter((t) => t.lesson_id === id).map((t) => t.package_id);
@@ -206,7 +234,43 @@ export default function VideosTab({ ctx }) {
   const byPosition = (list) => [...list].sort((a, b) => (a.position - b.position) || String(a.created_at).localeCompare(String(b.created_at)));
 
   // ---------- one lesson ----------
+  const modOps = {
+    async add(title) {
+      const clean = title.trim();
+      if (!clean) return say("Give the module a name first.", "error");
+      const pos = modules.reduce((m, x) => Math.max(m, x.position || 0), 0) + 1;
+      const { error } = await supabase.from("academy_modules").insert({ course_id: courseId, position: pos, title: clean });
+      error ? fail(error) : say("Module added.");
+      reload();
+    },
+    async update(m, patch, msg) {
+      const { error } = await supabase.from("academy_modules").update(patch).eq("id", m.id);
+      error ? fail(error) : say(msg);
+      reload();
+    },
+    async move(m, dir) {
+      const i = modules.findIndex((x) => x.id === m.id), o = modules[i + dir];
+      if (!o) return;
+      const list = [...modules]; [list[i], list[i + dir]] = [list[i + dir], list[i]];
+      const res = await Promise.all(list.map((x, k) => supabase.from("academy_modules").update({ position: k + 1 }).eq("id", x.id)));
+      const bad = res.find((r) => r.error);
+      bad ? fail(bad.error) : say("Module order saved.");
+      reload();
+    },
+    async remove(m) {
+      const n = cl.filter((l) => l.module_id === m.id).length;
+      if (!confirm(`Delete the module “${m.title}”? ${n ? `Its ${n} lesson${n === 1 ? "" : "s"} will stay in the course, with no module.` : ""}`)) return;
+      const { error } = await supabase.from("academy_modules").delete().eq("id", m.id);
+      error ? fail(error) : say("Module deleted. Its lessons are still in the course.");
+      reload();
+    }
+  };
   const ops = {
+    async saveDetail(l, patch, msg) {
+      const { error } = await supabase.from("academy_lessons").update(patch).eq("id", l.id);
+      error ? fail(error) : say(msg);
+      reload();
+    },
     async setNumber(l, n) {
       const list = byPosition(cl).filter((x) => x.id !== l.id);
       const at = Math.min(Math.max(n, 1), list.length + 1) - 1;
@@ -437,6 +501,37 @@ export default function VideosTab({ ctx }) {
           </section>
 
           <section className="adm-card">
+            <h2>Modules <small>{course.title}</small></h2>
+            {!modulesReady ? (
+              <p className="muted adm-hint">Modules are not switched on yet. The database update <code>supabase/migrations/20261223000000_modules_and_lesson_details.sql</code> has to be applied first.</p>
+            ) : (
+              <>
+                <p className="muted adm-hint">A module groups lessons, for example “Lesson 1: Your first cinematic AI video”. Students see the groups in the course contents. Lessons with no module stay at the top.</p>
+                <ol style={{ listStyle: "none", padding: 0, margin: "10px 0", display: "grid", gap: 8 }}>
+                  {modules.map((m, k) => (
+                    <li key={`${m.id}-${m.title}-${m.summary}`} style={{ display: "grid", gap: 6, padding: 10, border: "1px solid var(--border)", borderRadius: 10 }}>
+                      <input defaultValue={m.title} maxLength={120} aria-label="Module name"
+                        onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== m.title && modOps.update(m, { title: e.target.value.trim() }, "Module renamed.")} />
+                      <input defaultValue={m.summary} maxLength={400} placeholder="One line about this module (optional)" aria-label="Module summary"
+                        onBlur={(e) => e.target.value.trim() !== m.summary && modOps.update(m, { summary: e.target.value.trim() }, "Summary saved.")} />
+                      <div className="adm-lesson-actions">
+                        <small className="muted">{cl.filter((l) => l.module_id === m.id).length} lesson(s)</small>
+                        <button type="button" className="adm-act arrow" onClick={() => modOps.move(m, -1)} disabled={k === 0} aria-label="Move module up">↑</button>
+                        <button type="button" className="adm-act arrow" onClick={() => modOps.move(m, 1)} disabled={k === modules.length - 1} aria-label="Move module down">↓</button>
+                        <button type="button" className="adm-act danger" onClick={() => modOps.remove(m)} aria-label="Delete module"><Icon name="trash" size={15} /></button>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                <form className="adm-inline" onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget; modOps.add(f.elements.moduleTitle.value).then(() => f.reset()); }}>
+                  <input name="moduleTitle" maxLength={120} placeholder="New module name" aria-label="New module name" />
+                  <button type="submit" className="dx-outline-btn">Add module</button>
+                </form>
+              </>
+            )}
+          </section>
+
+          <section className="adm-card">
             <div className="adm-card-head">
               <h2>Lessons <small>{course.title}</small></h2>
               {cl.length > 1 && <button type="button" className="adm-act" onClick={ops.sortByTitle} title="Puts Ep 1, Ep 2, Ep 3… in order by their titles">Sort by title</button>}
@@ -445,7 +540,7 @@ export default function VideosTab({ ctx }) {
             {replacePct !== null && <div className="adm-upload"><span>Uploading replacement… {Math.round(replacePct * 100)}%</span><div className="dx-progress"><div style={{ width: `${replacePct * 100}%` }} /></div></div>}
             {cl.length === 0 ? <p className="muted">No lessons yet. Add your first video above.</p> : (
               <ol className="adm-lessons">
-                {cl.map((l, i) => <LessonRow key={l.id} l={l} i={i} total={cl.length} plans={plans} tierIds={tiersOf(l.id)} busy={busy} ops={ops} pdfStats={l.pdf_path ? dlStats("pdf", l.id) : null} />)}
+                {cl.map((l, i) => <LessonRow key={l.id} l={l} i={i} total={cl.length} plans={plans} tierIds={tiersOf(l.id)} busy={busy} ops={ops} pdfStats={l.pdf_path ? dlStats("pdf", l.id) : null} modules={modules} modulesReady={modulesReady} />)}
               </ol>
             )}
           </section>

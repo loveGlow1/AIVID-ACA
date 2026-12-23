@@ -44,6 +44,7 @@ export default function Dashboard() {
   const [loadError, setLoadError] = useState("");
   const [courses, setCourses] = useState([]);
   const [lessons, setLessons] = useState([]);
+  const [modules, setModules] = useState([]);
   const [purchases, setPurchases] = useState([]);
   const [progress, setProgress] = useState({});
   const [activeTab, setActiveTab] = useState("Dashboard");
@@ -84,14 +85,14 @@ export default function Dashboard() {
       try {
         const snap = JSON.parse(localStorage.getItem("aa_snapshot") || "null");
         if (snap && snap.userId === u.id) {
-          setCourses(snap.courses); setLessons(snap.lessons); setPurchases(snap.purchases); setProgress(snap.progress);
+          setCourses(snap.courses); setLessons(snap.lessons); setModules(snap.modules || []); setPurchases(snap.purchases); setProgress(snap.progress);
           setOrders(snap.orders); setPackages(snap.packages); setPackageNames(Object.fromEntries(snap.packages.map((x) => [x.id, x.title])));
           setViewDays(snap.viewDays); setCourseFiles(snap.courseFiles); setReadyIds(new Set(snap.ready)); setPackageLinks(snap.packageLinks);
         }
       } catch {}
       return setLoading(false);
     }
-    const [c, l, p, pr, o, pk, pkc, vd, cf, rd, dl, sm] = await Promise.all([
+    const [c, l, p, pr, o, pk, pkc, vd, cf, rd, dl, sm, md] = await Promise.all([
       supabase.from("academy_courses").select("*").eq("published", true).order("created_at"),
       supabase.from("academy_lessons").select("*").order("position"),
       supabase.from("academy_purchases").select("*").eq("user_id", u.id).order("purchased_at", { ascending: false }),
@@ -103,12 +104,14 @@ export default function Dashboard() {
       supabase.from("academy_course_files").select("*").order("position"),
       supabase.rpc("academy_ready_packages"),
       supabase.from("academy_downloads").select("item_kind,item_id,created_at").eq("user_id", u.id),
-      supabase.from("academy_support_messages").select("*").eq("user_id", u.id).order("created_at", { ascending: false }).limit(20)
+      supabase.from("academy_support_messages").select("*").eq("user_id", u.id).order("created_at", { ascending: false }).limit(20),
+      supabase.from("academy_modules").select("*").order("position")
     ]);
     const err = c.error || l.error || p.error || pr.error;
     if (err) setLoadError(err.message);
     setCourses(c.data || []);
     setLessons(l.data || []);
+    setModules(md.error ? [] : md.data || []); // until the modules migration is applied this is simply empty
     setPurchases(p.data || []);
     setProgress(Object.fromEntries((pr.data || []).map((r) => [r.lesson_id, r])));
     setOrders(o.data || []);
@@ -125,7 +128,7 @@ export default function Dashboard() {
         localStorage.setItem("aa_snapshot", JSON.stringify({
           userId: u.id, courses: c.data || [], lessons: l.data || [], purchases: p.data || [],
           progress: Object.fromEntries((pr.data || []).map((r) => [r.lesson_id, r])), orders: o.data || [], packages: pk.data || [],
-          viewDays: vd.data || [], courseFiles: cf.data || [], ready: rd.data || [], packageLinks: pkc.data || []
+          viewDays: vd.data || [], courseFiles: cf.data || [], ready: rd.data || [], packageLinks: pkc.data || [], modules: md.error ? [] : md.data || []
         }));
       } catch {}
     }
@@ -603,6 +606,7 @@ export default function Dashboard() {
                 displayName={displayName}
                 course={selected}
                 lessons={lessonsByCourse[selected.id] || []}
+                modules={modules.filter((m) => m.course_id === selected.id)}
                 access={accessByCourse[selected.id]}
                 progress={progress}
                 onProgress={onProgress}

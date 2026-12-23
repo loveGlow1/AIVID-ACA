@@ -10,16 +10,13 @@ npm run dev
 - Landing page: http://localhost:3000/
 - Student dashboard: http://localhost:3000/dashboard
 
-Demo data only: courses, prices, testimonial, progress, the video player and download buttons are placeholders — not proof of payment or access.
+Course data, lessons, progress, purchases and downloads are read from Supabase. The course cards and testimonials on the landing page (`app/page.jsx`) are fixed text in the code, not database content.
 
-## Still required before production
+## Status
 
-1. Supabase authentication and database
-2. Real student registration and login
-3. Paystack payments and verified webhooks (Next.js route handlers)
-4. Real purchasing and server-side access control
-5. Secure MP4 streaming and PDF downloads (signed URLs)
-6. Admin dashboard for uploading tutorials and managing pricing
+Working: Supabase sign-in, pay-first checkout with Paystack, private videos and PDFs through signed URLs, the student player, and the `/admin` area.
+
+Not built yet: quizzes, project upload and feedback, captions and transcripts, certificates. Course modules and lesson goals are added by `supabase/migrations/20261223000000_modules_and_lesson_details.sql`, which must be applied by the owner before they appear.
 
 ## Auth (Supabase)
 
@@ -37,7 +34,7 @@ Until the env vars are set, `/dashboard` stays locked and the forms show "Authen
 - Tables (Supabase, all `academy_*`): `courses`, `lessons`, `purchases`, `progress`, `reviews`, `admins`. Row-level security is on for all of them.
 - Videos and PDFs live in **private** storage buckets (`academy-videos`, `academy-files`). A student can only get a signed URL while they have a purchase with `expires_at` in the future. Buying again adds a new purchase row (new 31 days). This is enforced by the database, not just the UI.
 - `/admin` (admins only): create courses, upload lessons (video + optional PDF), publish, and grant access to a student by email.
-- Payments are not connected yet. Until Paystack is wired in, grant access from `/admin`. Paystack's webhook should insert a row into `academy_purchases` with `expires_at = now() + access_days`.
+- Payments run through Paystack (next section). You can still grant access to a student by email from `/admin`.
 - Supabase Free limits each upload to 50 MB. Real tutorials need the Pro plan (or an external video host).
 
 ## Pay first, then the account (Paystack)
