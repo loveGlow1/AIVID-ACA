@@ -1,5 +1,5 @@
 -- Security hardening found in the repo audit. NOT YET APPLIED to the live project: review first.
--- 1. A signed-in user could insert their own profiles row with role 'admin', which made is_admin() true for them
+-- APPLIED to the live project on 2026-12-23 (recorded there as security_hardening). Do not run it again.
 --    (the old store tables: products, categories, media, orders, and the product-images bucket). Customers only now.
 drop policy if exists profiles_insert_own on public.profiles;
 create policy profiles_insert_own on public.profiles
