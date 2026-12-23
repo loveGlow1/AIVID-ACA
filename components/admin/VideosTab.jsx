@@ -7,6 +7,20 @@ import { fmtDuration, fmtTotal, safeName, uploadWithProgress, readVideoDuration,
 const MB = 1048576;
 const MAX_QUEUE = 5; // videos that can wait in the upload queue at once
 const prettyTitle = (name) => name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().replace(/^\w/, (c) => c.toUpperCase());
+// "1.2_image_prompt.mp4" and "1.2 Write a strong image prompt" both start with 1.2: that is how an upload finds its empty lesson room
+const leadNum = (s) => (String(s || "").match(/^\s*(\d+(?:\.\d+)*)(?![\d])/) || [])[1] || null;
+/** For each queued video, the empty lesson (no video yet) it will fill, matched by its number; null means a new lesson is made. */
+function assignRooms(queue, lessons) {
+  const free = lessons.filter((l) => !l.video_path);
+  const out = {};
+  queue.forEach((q) => {
+    const num = leadNum(q.file.name) || leadNum(q.title);
+    const room = num ? free.find((r) => leadNum(r.title) === num) : null;
+    out[q.key] = room || null;
+    if (room) free.splice(free.indexOf(room), 1);
+  });
+  return out;
+}
 const size = (b) => (b >= MB ? `${(b / MB).toFixed(0)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
 /** Watch a lesson exactly as a student's player would load it. */
@@ -198,21 +212,28 @@ export default function VideosTab({ ctx }) {
     let pos = cl.reduce((m, l) => Math.max(m, l.position || 0), 0);
     let makePreview = firstPreview && !hasPreview;
     let done = 0;
+    const rooms = assignRooms(queue, cl); // videos whose number matches an empty lesson go into that lesson
     for (const item of queue.filter((x) => x.status === "ready" || x.status === "error")) {
       patchQ(item.key, { status: "uploading", pct: 0, error: null });
       try {
-        const id = crypto.randomUUID();
+        const room = rooms[item.key];
+        const id = room ? room.id : crypto.randomUUID();
         const duration = item.info?.duration ?? await readVideoDuration(item.file);
         if (duration > MAX_VIDEO_SECONDS) throw new Error(`This video is ${Math.round(duration / 60)} minutes long. Videos can be up to ${MAX_VIDEO_MINUTES} minutes. Split it into two lessons`);
         const path = `${courseId}/${id}/${safeName(item.file.name)}`;
         await uploadWithProgress(supabase, "academy-videos", path, item.file, (pct) => patchQ(item.key, { pct }));
-        pos += 1;
-        const { error } = await supabase.from("academy_lessons").insert({
-          id, course_id: courseId, position: pos, title: item.title.trim() || prettyTitle(item.file.name),
-          duration_seconds: duration, video_path: path, is_preview: makePreview
-        });
-        if (error) throw error;
-        makePreview = false;
+        if (room) {
+          const { error } = await supabase.from("academy_lessons").update({ video_path: path, duration_seconds: duration }).eq("id", room.id);
+          if (error) throw error;
+        } else {
+          pos += 1;
+          const { error } = await supabase.from("academy_lessons").insert({
+            id, course_id: courseId, position: pos, title: item.title.trim() || prettyTitle(item.file.name),
+            duration_seconds: duration, video_path: path, is_preview: makePreview
+          });
+          if (error) throw error;
+          makePreview = false;
+        }
         patchQ(item.key, { status: "done", pct: 1 });
         done += 1;
         await reload();
@@ -420,6 +441,7 @@ export default function VideosTab({ ctx }) {
 
   if (courses.length === 0) return <section className="adm-card"><p className="muted">No courses yet. Create one in the <b>Courses</b> tab, then come back to add videos.</p></section>;
 
+  const roomOf = assignRooms(queue, cl);
   const queued = queue.filter((x) => x.status === "ready" || x.status === "error").length;
   const uploading = queue.some((x) => x.status === "uploading");
 
@@ -448,7 +470,7 @@ export default function VideosTab({ ctx }) {
           </section>
 
           <section className="adm-card">
-            <h2>Add videos</h2>
+            <h2>Add videos <small>to {course.title}</small></h2>
             <label
               className={dragging ? "adm-drop over" : "adm-drop"}
               onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
@@ -469,6 +491,7 @@ export default function VideosTab({ ctx }) {
                       <span className="q-num" title="The lesson number this video will get">{cl.reduce((m, l) => Math.max(m, l.position || 0), 0) + qi + 1}</span>
                       <div className="q-main">
                         <input value={q.title} disabled={q.status !== "ready" && q.status !== "error" && q.status !== "invalid"} onChange={(e) => patchQ(q.key, { title: e.target.value })} aria-label="Lesson title" />
+                        {roomOf[q.key] && <small className="q-len">Goes into the empty lesson “{roomOf[q.key].title}”</small>}
                         <small>
                           {q.info ? (q.info.unreadable ? "Length unknown" : <b className={q.info.duration > MAX_VIDEO_SECONDS ? "q-bad" : "q-len"}>{fmtDuration(q.info.duration)}</b>) : "Reading…"}
                           {q.info?.height ? ` · ${Math.min(q.info.width || q.info.height, q.info.height)}p` : ""} · {size(q.file.size)} · {q.file.name}
