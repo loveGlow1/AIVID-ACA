@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Icon from "@/components/Icon";
+import { preconnect } from "react-dom";
 import { SUPPORT_EMAIL, supportMailto } from "@/lib/support";
 import { useLive } from "@/lib/live";
 import { useMemo } from "react";
@@ -133,6 +134,8 @@ export default function CoursePlayer({
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); window.removeEventListener("online", flush); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [course.id]);
+  // open the connection to the video storage before the first video request, so playback starts sooner
+  useEffect(() => { try { if (process.env.NEXT_PUBLIC_SUPABASE_URL) preconnect(process.env.NEXT_PUBLIC_SUPABASE_URL, { crossOrigin: "anonymous" }); } catch {} }, []);
   const saveLesson = async () => {
     setOffMsg("");
     setSaving({ id: lesson.id, pct: 0 });
@@ -403,6 +406,7 @@ export default function CoursePlayer({
                   <Icon name="download" size={16} /> Save for offline
                 </button>
               )}
+              {!offlineMap[lesson.id] && saving?.id !== lesson.id && <small>Saves this lesson on this device, so it plays without internet or mobile data. You can remove it any time.</small>}
               {!online && !offlineMap[lesson.id] && <small>Connect to the internet to save this lesson.</small>}
               {offMsg && <small>{offMsg}</small>}
             </div>
