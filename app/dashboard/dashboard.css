@@ -692,5 +692,10 @@ a.dx-solid-btn, a.dx-outline-btn { text-decoration: none; }
 .dx-topbar { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(10,10,10,.98); }
 .dx-bill-empty::before, .dx-bill-empty::after { filter: none; }
 
-.dx-temp-pw{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 16px;padding:12px 14px;border:1px solid rgba(255,196,77,.45);background:rgba(255,196,77,.08);border-radius:12px;min-width:0}
-.dx-temp-pw span{min-width:0;overflow-wrap:anywhere;flex:1 1 200px}
+.dx-force-pw{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:rgba(5,8,6,.94);overflow-y:auto}
+.dx-force-card{width:100%;max-width:420px;min-width:0;display:grid;gap:12px;padding:24px;border-radius:16px;border:1px solid rgba(88,225,127,.4);background:#0f1511;color:#e8eaed;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.dx-force-card h2{margin:0;font-size:22px}
+.dx-force-card p{margin:0;line-height:1.55;color:#b6bdc9;font-size:14px;overflow-wrap:anywhere}
+.dx-force-card label{display:grid;gap:6px;font-size:13px;color:#b6bdc9}
+.dx-force-card input{width:100%;min-width:0;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #2a352d;background:#0a0a0a;color:#fff;font-size:16px}
+.dx-force-card .dx-link-btn{background:none;border:0;color:#8b93a1;text-decoration:underline;cursor:pointer;padding:6px;font-size:13px}

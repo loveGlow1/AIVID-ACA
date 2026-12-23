@@ -73,6 +73,10 @@ export default function Dashboard() {
   const [pw, setPw] = useState("");
   const [oldPw, setOldPw] = useState("");
   const [settingsMsg, setSettingsMsg] = useState("");
+  const [fp1, setFp1] = useState("");
+  const [fp2, setFp2] = useState("");
+  const [fpMsg, setFpMsg] = useState("");
+  const [fpBusy, setFpBusy] = useState(false);
 
   const load = useCallback(async () => {
     let { data: { user: u } } = await supabase.auth.getUser();
@@ -323,6 +327,19 @@ export default function Dashboard() {
     if (error) return setSettingsMsg(error.message);
     setUser(data.user);
     setSettingsMsg("Name saved.");
+  }
+
+  async function setFirstPassword(e) {
+    e.preventDefault();
+    setFpMsg("");
+    if (fp1.length < 8) return setFpMsg("Use at least 8 characters.");
+    if (fp1 !== fp2) return setFpMsg("The two passwords don't match.");
+    setFpBusy(true);
+    const { data, error } = await supabase.auth.updateUser({ password: fp1, data: { temp_password: false } });
+    setFpBusy(false);
+    if (error) return setFpMsg(error.message);
+    setFp1(""); setFp2("");
+    if (data?.user) setUser(data.user);
   }
 
   async function savePassword(e) {
@@ -594,13 +611,20 @@ export default function Dashboard() {
           </div>
         </header>
 
+        {user?.user_metadata?.temp_password && (
+          <div className="dx-force-pw" role="dialog" aria-modal="true" aria-labelledby="fp-title">
+            <form className="dx-force-card" onSubmit={setFirstPassword}>
+              <h2 id="fp-title">Create your own password</h2>
+              <p>Welcome to Learn Stark AI Video Academy. The password you just used was temporary. Choose your own private password to continue. Only you will know it.</p>
+              <label>New password<input type="password" value={fp1} onChange={(e) => setFp1(e.target.value)} minLength={8} autoComplete="new-password" placeholder="At least 8 characters" required autoFocus /></label>
+              <label>Confirm new password<input type="password" value={fp2} onChange={(e) => setFp2(e.target.value)} minLength={8} autoComplete="new-password" placeholder="Type it again" required /></label>
+              {fpMsg && <p className="dx-err" role="alert">{fpMsg}</p>}
+              <button className="dx-solid-btn" disabled={fpBusy}>{fpBusy ? "Saving…" : "Save my password"}</button>
+              <button type="button" className="dx-link-btn" onClick={logOut}>Log out instead</button>
+            </form>
+          </div>
+        )}
         <main className="dx-main">
-          {user?.user_metadata?.temp_password && (
-            <div className="dx-temp-pw" role="status">
-              <span>You are using a temporary password. Please choose your own.</span>
-              <button type="button" className="dx-solid-btn" onClick={() => setActiveTab("Settings")}>Change password</button>
-            </div>
-          )}
           {loading && <p className="muted">Loading your library…</p>}
           {loadError && <p className="dx-err">Couldn&apos;t load your courses: {loadError}</p>}
 
