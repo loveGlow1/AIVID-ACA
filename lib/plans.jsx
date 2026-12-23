@@ -20,8 +20,8 @@ export async function loadCatalogue() {
 
 const plans = [
   {
-    name: "Discovery Plan", price: 5000, featured: false, icon: "compass", caption: "One-time payment · 3 viewing days",
-    items: ["Core AI video fundamentals: how the tools work, prompts and your first videos", "3 viewing days, to use any time within 31 days"]
+    name: "Discovery Plan", price: 5000, featured: false, icon: "compass", caption: "One-time payment · 14 days of video, 30 days of PDF and downloads",
+    items: ["Core AI video fundamentals: how the tools work, prompts and your first videos", "14 days of video, then renew the video for ₦3,000 until day 30", "30 days of PDF and downloads, after which the full price applies again"]
   },
   {
     name: "Starter Plan", price: 15950, featured: false, icon: "bolt", caption: "One-time payment · 31-day access",

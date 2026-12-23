@@ -9,7 +9,7 @@ import LiveClass from "@/components/LiveClass";
 import { useLive } from "@/lib/live";
 import { useMemo } from "react";
 import { getOffline, removeOffline, listOffline, purgeOffline, saveOffline } from "@/lib/offline";
-import { naira, fmtDate, daysLeft, isLifetime, fmtDuration, fmtTotal, downloadPrivate, safeName, groupByModule, numberedTitle, transcriptFromVtt, vttBlobUrl } from "@/lib/academy";
+import { naira, fmtDate, daysLeft, isLifetime, accessText, fmtDuration, fmtTotal, downloadPrivate, safeName, groupByModule, numberedTitle, transcriptFromVtt, vttBlobUrl } from "@/lib/academy";
 
 const TABS = [
   ["Overview", "doc"],
@@ -75,6 +75,7 @@ export default function CoursePlayer({
 
   const lesson = lessons[Math.min(idx, Math.max(lessons.length - 1, 0))];
   const active = access?.active;
+  const filesOpen = !!access?.filesActive; // PDF and downloads can outlast the video
 
   // captions and transcript for the lesson being watched (a copy saved for offline use travels with the video)
   const [content, setContent] = useState(null);
@@ -315,15 +316,7 @@ export default function CoursePlayer({
           </div>
           <div className={active ? "dx-access ok" : "dx-access off"}>
             <Icon name={active ? "clock" : "lock"} size={14} />
-            {active
-              ? (isLifetime(access.expiresAt)
-                  ? "Lifetime access"
-                  : access.viewing
-                    ? `${access.viewing.used} of ${access.viewing.allowed} viewing days used · window ends ${fmtDate(access.expiresAt)}`
-                    : `Access until ${fmtDate(access.expiresAt)} · ${daysLeft(access.expiresAt)} day${daysLeft(access.expiresAt) === 1 ? "" : "s"} left`)
-              : access.reason === "used"
-                ? `All ${access.viewing?.allowed ?? ""} viewing days used`
-                : `Access ended ${fmtDate(access.expiresAt)}`}
+            {accessText(access)}
           </div>
         </div>
         <button className="dx-outline-btn" onClick={() => setTab("Downloads")}>
@@ -382,9 +375,13 @@ export default function CoursePlayer({
             {!active && (
               <div className="dx-lock">
                 <Icon name="lock" size={34} />
-                <h3>{access.reason === "used" ? "You've used all your viewing days" : "Your access has ended"}</h3>
-                <p>{access.reason === "used" ? "Renew to get more viewing days for this course." : "Renew your access to keep watching this course."}</p>
-                <Link href={`/checkout?kind=course&id=${course.id}`} className="dx-solid-btn">Renew access — {naira(course.price_ngn)}</Link>
+                <h3>{access.reason === "video_ended" ? "Your video access has ended" : access.reason === "used" ? "You've used all your viewing days" : "Your access has ended"}</h3>
+                <p>{access.reason === "video_ended"
+                  ? `Renew the video to keep watching until ${fmtDate(access.expiresAt)}. Your PDF and downloads stay open until then too.`
+                  : access.reason === "used" ? "Renew to get more viewing days for this course." : "Renew your access to keep watching this course."}</p>
+                {access.reason === "video_ended" && course.renewal_price_ngn
+                  ? <Link href={`/checkout?kind=renewal&id=${course.id}`} className="dx-solid-btn">Renew video — {naira(course.renewal_price_ngn)}</Link>
+                  : <Link href={`/checkout?kind=course&id=${course.id}`} className="dx-solid-btn">Renew access — {naira(course.price_ngn)}</Link>}
               </div>
             )}
             {videoState !== "ready" && lesson && (
@@ -459,7 +456,7 @@ export default function CoursePlayer({
               <ul className="dx-checks">
                 <li><Icon name="check" size={14} /> {lessons.length} step-by-step video lesson{lessons.length === 1 ? "" : "s"}</li>
                 {pdfLessons.length > 0 && <li><Icon name="check" size={14} /> Downloadable PDF guide{pdfLessons.length > 1 ? "s" : ""}</li>}
-                <li><Icon name="check" size={14} /> {isLifetime(access.expiresAt) ? "Lifetime access" : (access.viewing ? `${access.viewing.allowed} viewing days to use any time within your window. A day counts only when you press play.` : "Time-limited access: renew any time to keep watching")}</li>
+                <li><Icon name="check" size={14} /> {access.lifetime ? "Lifetime access" : access.gift ? "Full access (gift)" : access.videoExpiresAt ? `Video until ${fmtDate(access.videoExpiresAt)}, then renew it to watch until ${fmtDate(access.expiresAt)}. PDF and downloads until ${fmtDate(access.expiresAt)}.` : access.viewing ? `${access.viewing.allowed} viewing days to use any time within your window. A day counts only when you press play.` : "Time-limited access: renew any time to keep watching"}</li>
               </ul>
             </>
           )}
@@ -485,7 +482,7 @@ export default function CoursePlayer({
                   <div className="dx-file" key={f.key}>
                     <span className="dx-file-icon"><Icon name="doc" size={20} /></span>
                     <div><h3>{f.label}</h3><p>{f.kind} <Done kind={f.dk} id={f.did} /></p></div>
-                    <button className="dx-outline-btn" disabled={!active} onClick={() => download("academy-files", f.path, safeName(f.title.replace(/ \(PDF guide\)$/, "") + (f.path.match(/\.[a-z0-9]+$/i)?.[0] || ".pdf")), f.dk, f.did)}>
+                    <button className="dx-outline-btn" disabled={!filesOpen} onClick={() => download("academy-files", f.path, safeName(f.title.replace(/ \(PDF guide\)$/, "") + (f.path.match(/\.[a-z0-9]+$/i)?.[0] || ".pdf")), f.dk, f.did)}>
                       <Icon name="download" size={16} /> {dlOf(f.dk, f.did) ? "Download again" : "Download"}
                     </button>
                   </div>
@@ -535,7 +532,7 @@ export default function CoursePlayer({
         <section className="dx-downloads">
           <h3><Icon name="download" size={20} /> Your Downloads</h3>
           {allFiles.slice(0, 3).map((f) => (
-            <button key={f.key} className="dx-outline-btn full" disabled={!active}
+            <button key={f.key} className="dx-outline-btn full" disabled={!filesOpen}
               onClick={() => download("academy-files", f.path, safeName(f.title.replace(/ \(PDF guide\)$/, "") + (f.path.match(/\.[a-z0-9]+$/i)?.[0] || ".pdf")), f.dk, f.did)}>
               <Icon name="doc" size={18} /> <span className="dx-btn-text">{f.label}</span>{dlOf(f.dk, f.did) && <span className="dx-dl-tick" title="Already downloaded">✓</span>}
             </button>
