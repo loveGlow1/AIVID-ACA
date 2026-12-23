@@ -9,7 +9,7 @@ import CoursePlayer from "@/components/CoursePlayer";
 import MotionThumb from "@/components/MotionThumb";
 import { useLive } from "@/lib/live";
 import QuickBuy from "@/components/QuickBuy";
-import { listOffline, removeOffline } from "@/lib/offline";
+import { listOffline, removeOffline, rememberUser, rememberedUser, forgetUser } from "@/lib/offline";
 import SupportCenter from "@/components/SupportCenter";
 import { naira, fmtDate, daysLeft, isLifetime, thumbUrl, safeName, downloadPrivate, FALLBACK_THUMBS, titleCase, fmtTotal, LIFETIME_DAYS, squareAvatar } from "@/lib/academy";
 import "./dashboard.css";
@@ -79,10 +79,18 @@ export default function Dashboard() {
   const [fpBusy, setFpBusy] = useState(false);
 
   const load = useCallback(async () => {
-    let { data: { user: u } } = await supabase.auth.getUser();
-    const offline = typeof navigator !== "undefined" && !navigator.onLine;
-    if (!u && offline) u = (await supabase.auth.getSession()).data.session?.user || null; // signed in on this device, no connection
+    // no connection, or one that only pretends to work: after a few seconds we carry on with what is saved on this device
+    const within = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r("timeout"), ms))]);
+    let u = null, slow = false;
+    try { const r = await within(supabase.auth.getUser(), 7000); if (r === "timeout") slow = true; else u = r?.data?.user || null; } catch {}
+    const offline = (typeof navigator !== "undefined" && !navigator.onLine) || slow;
+    if (!u && offline) {
+      // signed in on this device, no connection: the sign-in may have run out and cannot be renewed now, so the remembered student is used
+      let sess = null; try { const r = await within(supabase.auth.getSession(), 3000); sess = r === "timeout" ? null : r?.data?.session?.user || null; } catch {}
+      u = sess || rememberedUser();
+    }
     if (!u) return router.replace("/login");
+    if (!offline) rememberUser(u);
     setUser(u);
     if (offline) {
       // no connection: show what was saved the last time the dashboard loaded, so saved lessons still play
@@ -144,12 +152,22 @@ export default function Dashboard() {
   // keep the dashboard shell on this device so saved lessons can be opened with no connection
   useEffect(() => {
     if (!("serviceWorker" in navigator) || !navigator.onLine) return;
-    navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready).then(async () => {
-      const c = await caches.open("aivid-shell-v1");
+    navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready).then(async (reg) => {
+      const c = await caches.open("aivid-shell-v2");
       const res = await fetch("/dashboard", { credentials: "include" });
       if (res.ok && !res.redirected) await c.put("/dashboard", res);
+      // also store every script, style and font this page is using, so the first visit is complete too
+      const urls = [...new Set(performance.getEntriesByType("resource").map((r) => r.name))].filter((u) => u.startsWith(location.origin));
+      (reg.active || navigator.serviceWorker.controller)?.postMessage({ type: "cache", urls });
     }).catch(() => {});
   }, []);
+
+  // the moment the connection comes back, refresh everything from the server
+  useEffect(() => {
+    const back = () => load();
+    window.addEventListener("online", back);
+    return () => window.removeEventListener("online", back);
+  }, [load]);
 
   // stay live: purchases, courses, lessons, progress, orders and plans refresh on their own
   useLive(supabase, ["academy_purchases", "academy_courses", "academy_lessons", "academy_progress", "academy_orders", "academy_packages", "academy_view_days", "academy_course_files", "academy_lesson_packages", "academy_support_messages"], load);
@@ -367,7 +385,8 @@ export default function Dashboard() {
       Object.keys(localStorage).filter((k) => k.startsWith("aa_open_")).forEach((k) => localStorage.removeItem(k));
     } catch {}
     try { for (const r of await listOffline()) await removeOffline(r.lessonId); } catch {}
-    try { await caches.delete("aivid-shell-v1"); } catch {}
+    try { for (const k of await caches.keys()) if (k.startsWith("aivid-shell")) await caches.delete(k); } catch {}
+    forgetUser();
     await supabase.auth.signOut();
     router.replace("/login");
     router.refresh();
