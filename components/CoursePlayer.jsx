@@ -6,7 +6,7 @@ import Icon from "@/components/Icon";
 import { useLive } from "@/lib/live";
 import { useMemo } from "react";
 import { getOffline, removeOffline, listOffline, purgeOffline, saveOffline } from "@/lib/offline";
-import { naira, fmtDate, daysLeft, isLifetime, fmtDuration, fmtTotal, downloadPrivate, safeName } from "@/lib/academy";
+import { naira, fmtDate, daysLeft, isLifetime, fmtDuration, fmtTotal, downloadPrivate, safeName, groupByModule, numberedTitle } from "@/lib/academy";
 
 const TABS = [
   ["Overview", "doc"],
@@ -35,9 +35,12 @@ function Stars({ value, onPick, size = 18 }) {
 }
 
 export default function CoursePlayer({
-  supabase, user, displayName, course, lessons, access, progress, onProgress,
+  supabase, user, displayName, course, lessons: lessonsIn, modules = [], access, progress, onProgress,
   allCourses, purchasedCourses, onSelectCourse, onBrowse, files = [], downloads = [], onDownloaded
 }) {
+  // lessons in the order they are shown (modules first-to-last, lessons with no module first), so "next lesson" follows the list
+  const lessons = useMemo(() => groupByModule(modules, lessonsIn).flatMap((g) => g.lessons.map((x) => x.lesson)), [modules, lessonsIn]);
+  const groups = useMemo(() => groupByModule(modules, lessons), [modules, lessons]);
   const videoRef = useRef(null);
   const lastSave = useRef(0);
   const counted = useRef(false);
@@ -359,7 +362,9 @@ export default function CoursePlayer({
               <span className="dx-video-label">LESSON {idx + 1} · {lesson.title}</span>
             )}
           </div>
-          {lesson && <h2 className="dx-lesson-title-h">{idx + 1}. {lesson.title}</h2>}
+          {lesson && <h2 className="dx-lesson-title-h">{numberedTitle(idx, lesson.title)}</h2>}
+          {lesson?.goal && <p className="dx-lesson-goal"><strong>Goal:</strong> {lesson.goal}</p>}
+          {lesson?.description && <p className="dx-lesson-desc">{lesson.description}</p>}
           {lesson?.video_path && active && !tierLocked && (
             <div className="dx-offline">
               {offlineMap[lesson.id] ? (
@@ -386,13 +391,23 @@ export default function CoursePlayer({
             <span>{lessons.length} Lesson{lessons.length === 1 ? "" : "s"}</span>
           </div>
           {lessons.length === 0 && <p className="dx-empty-note">Lessons will appear here once they are uploaded.</p>}
-          {lessons.map((l, i) => (
-            <button key={l.id} className={idx === i ? "dx-lesson active" : "dx-lesson"} onClick={() => pick(i)}>
-              <span className="dx-lesson-icon"><Icon name={active && isOpen(l) ? "play" : "lock"} size={12} fill={active && isOpen(l) && idx === i} /></span>
-              <span className="dx-lesson-title">{i + 1}. {l.title}</span>
-              <small>{offlineMap[l.id] ? "Saved · " : ""}{fmtDuration(l.duration_seconds)}</small>
-              {progress[l.id]?.completed && <span className="dx-done"><Icon name="check" size={12} /></span>}
-            </button>
+          {groups.map((g) => (
+            <div key={g.module?.id || "loose"} className="dx-module">
+              {g.module && (
+                <div className="dx-module-head">
+                  <strong>{g.module.title}</strong>
+                  {g.module.summary && <small>{g.module.summary}</small>}
+                </div>
+              )}
+              {g.lessons.map(({ lesson: l, index: i }) => (
+                <button key={l.id} className={idx === i ? "dx-lesson active" : "dx-lesson"} onClick={() => pick(i)}>
+                  <span className="dx-lesson-icon"><Icon name={active && isOpen(l) ? "play" : "lock"} size={12} fill={active && isOpen(l) && idx === i} /></span>
+                  <span className="dx-lesson-title">{numberedTitle(i, l.title)}</span>
+                  <small>{offlineMap[l.id] ? "Saved · " : ""}{fmtDuration(l.duration_seconds)}</small>
+                  {progress[l.id]?.completed && <span className="dx-done"><Icon name="check" size={12} /></span>}
+                </button>
+              ))}
+            </div>
           ))}
         </aside>
       </div>

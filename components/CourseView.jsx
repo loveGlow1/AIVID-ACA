@@ -7,13 +7,13 @@ import { createClient } from "@/lib/supabase/client";
 import Icon from "@/components/Icon";
 import MotionThumb from "@/components/MotionThumb";
 import { callPay } from "@/lib/payments";
-import { naira, fmtDuration, fmtTotal, LIFETIME_DAYS } from "@/lib/academy";
+import { naira, fmtDuration, fmtTotal, LIFETIME_DAYS, groupByModule, numberedTitle } from "@/lib/academy";
 
 /**
  * Public course page player. Lesson 1 (the free preview) loads straight away for everyone.
  * Any other lesson asks the visitor to enrol, unless they already own the course.
  */
-export default function CourseView({ course, outline, files, plans, cover }) {
+export default function CourseView({ course, outline, modules = [], files, plans, cover }) {
   const router = useRouter();
   const [supabase] = useState(() => createClient());
   const videoRef = useRef(null);
@@ -43,6 +43,7 @@ export default function CourseView({ course, outline, files, plans, cover }) {
   }
 
   const lesson = outline[idx];
+  const groups = useMemo(() => groupByModule(modules, outline), [modules, outline]);
   const totalSeconds = useMemo(() => outline.reduce((s, l) => s + (l.duration_seconds || 0), 0), [outline]);
 
   // does this visitor already own the course? and the public numbers (shown only once they mean something)
@@ -150,16 +151,27 @@ export default function CourseView({ course, outline, files, plans, cover }) {
               <div className="cv-cover" />
             )}
             {lesson && !locked && lesson.is_preview && <span className="cv-badge">Free preview</span>}
+            {lesson?.goal && !locked && <p style={{ margin: "10px 2px 0", color: "#e5e7eb", fontSize: 14 }}><strong>Goal:</strong> {lesson.goal}</p>}
           </div>
 
           <aside className="cv-lessons">
             <div className="cv-lessons-head"><h3><Icon name="list" size={18} /> Course Contents</h3><span>{outline.length} lesson{outline.length === 1 ? "" : "s"}</span></div>
-            {outline.map((l, i) => (
-              <button key={l.id} className={i === idx && !locked ? "cv-lesson active" : "cv-lesson"} onClick={() => choose(i)}>
-                <span className="cv-ico"><Icon name={l.is_preview || owned ? "play" : "lock"} size={12} fill={l.is_preview} /></span>
-                <span className="cv-title">{i + 1}. {l.title}{l.is_preview && <em>Free preview</em>}</span>
-                <small>{fmtDuration(l.duration_seconds)}</small>
-              </button>
+            {groups.map((g) => (
+              <div key={g.module?.id || "loose"}>
+                {g.module && (
+                  <div style={{ padding: "12px 18px 6px", borderTop: "1px solid var(--border)", display: "grid", gap: 2 }}>
+                    <strong style={{ color: "#fff", fontSize: 14 }}>{g.module.title}</strong>
+                    {g.module.summary && <small style={{ color: "var(--muted)" }}>{g.module.summary}</small>}
+                  </div>
+                )}
+                {g.lessons.map(({ lesson: l, index: i }) => (
+                  <button key={l.id} className={i === idx && !locked ? "cv-lesson active" : "cv-lesson"} onClick={() => choose(i)}>
+                    <span className="cv-ico"><Icon name={l.is_preview || owned ? "play" : "lock"} size={12} fill={l.is_preview} /></span>
+                    <span className="cv-title">{numberedTitle(i, l.title)}{l.is_preview && <em>Free preview</em>}</span>
+                    <small>{fmtDuration(l.duration_seconds)}</small>
+                  </button>
+                ))}
+              </div>
             ))}
           </aside>
         </div>
