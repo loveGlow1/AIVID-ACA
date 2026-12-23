@@ -359,7 +359,7 @@ export default function CoursePlayer({
               </div>
             )}
             {videoState !== "ready" && lesson && (
-              <span className="dx-video-label">LESSON {idx + 1} · {lesson.title}</span>
+              <span className="dx-video-label">{/^\d+(\.\d+)*[.)]?\s/.test(lesson.title) ? lesson.title : `LESSON ${idx + 1} · ${lesson.title}`}</span>
             )}
           </div>
           {lesson && <h2 className="dx-lesson-title-h">{numberedTitle(idx, lesson.title)}</h2>}
