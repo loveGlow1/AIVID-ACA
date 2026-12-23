@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Icon from "@/components/Icon";
+import { trashCourse, restoreTrash, purgeTrash } from "@/lib/trash";
 import { naira, slugify, safeName, uploadWithProgress } from "@/lib/academy";
 
 const LEVELS = ["Beginner", "Intermediate", "Advanced"];
@@ -79,7 +80,7 @@ function CourseEditor({ ctx, c }) {
 }
 
 export default function CoursesTab({ ctx }) {
-  const { supabase, say, reload, courses, lessons, packages = [], pkgCourses = [] } = ctx;
+  const { supabase, say, reload, courses, lessons, packages = [], pkgCourses = [], trash = [] } = ctx;
   // the price people actually pay: the cheapest published plan that includes the course (always current)
   const planFor = (c) => packages.filter((p) => p.published && (p.scope === "all" || pkgCourses.some((x) => x.package_id === p.id && x.course_id === c.id))).sort((a, b) => a.price_ngn - b.price_ngn)[0];
   const [openId, setOpenId] = useState(null);
@@ -110,15 +111,24 @@ export default function CoursesTab({ ctx }) {
   }
 
   async function remove(c) {
-    if (!confirm(`Delete “${c.title}”, all its lessons, videos and purchases? This can't be undone.`)) return;
-    const ls = lessons.filter((l) => l.course_id === c.id);
-    const vids = ls.map((l) => l.video_path).filter(Boolean);
-    const pdfs = ls.map((l) => l.pdf_path).filter(Boolean);
-    if (vids.length) await supabase.storage.from("academy-videos").remove(vids);
-    if (pdfs.length) await supabase.storage.from("academy-files").remove(pdfs);
+    if (!confirm(`Delete “${c.title}”, with its lessons and purchases? You can bring it back from “Recently deleted” at the bottom of this page.`)) return;
+    try { await trashCourse(supabase, c); } catch (e) { return say(e.message, "error"); }
+    // the videos and PDFs are kept in storage on purpose, so the course can be restored whole
     const { error } = await supabase.from("academy_courses").delete().eq("id", c.id);
-    error ? say(error.message, "error") : say("Course deleted.");
+    error ? say(error.message, "error") : say("Course deleted. You can restore it under “Recently deleted”.");
     if (openId === c.id) setOpenId(null);
+    reload();
+  }
+
+  async function restore(item) {
+    try { const name = await restoreTrash(supabase, item.id); say(`“${name}” is back.`); }
+    catch (e) { say(e.message, "error"); }
+    reload();
+  }
+
+  async function purge(item) {
+    if (!confirm(`Delete “${item.title}” for good, with its video files? This can't be undone.`)) return;
+    try { await purgeTrash(supabase, item.id); say("Deleted for good."); } catch (e) { say(e.message, "error"); }
     reload();
   }
 
@@ -160,6 +170,22 @@ export default function CoursesTab({ ctx }) {
             );
           })}
         </ul>
+      </section>
+
+      <section className="adm-card">
+        <h2>Recently deleted <small>courses, lessons and videos you removed</small></h2>
+        {trash.length === 0 ? <p className="muted">Nothing here. When you delete a course, a lesson or a video, it waits here until you restore it or delete it for good.</p> : (
+          <ul className="adm-files">
+            {trash.map((it) => (
+              <li key={it.id}>
+                <Icon name="trash" size={18} />
+                <span>{it.title}<small>{it.kind === "course" ? "Course" : it.kind === "lesson" ? "Lesson" : "Video"} · {it.summary ? `${it.summary} · ` : ""}deleted {new Date(it.deleted_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></span>
+                <button type="button" className="dx-solid-btn" onClick={() => restore(it)}>Restore</button>
+                <button type="button" className="dx-outline-btn" onClick={() => purge(it)}>Delete for good</button>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </>
   );

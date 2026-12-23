@@ -27,7 +27,7 @@ export default function Admin() {
   const [supabase] = useState(() => createClient());
   const [state, setState] = useState("loading"); // loading | denied | ok
   const [tab, setTab] = useState("videos");
-  const [data, setData] = useState({ courses: [], lessons: [], packages: [], pkgCourses: [], orders: [], files: [], tiers: [], readyIds: [], downloads: [], messages: [], modules: [], modulesReady: false, contentIds: [] });
+  const [data, setData] = useState({ courses: [], lessons: [], packages: [], pkgCourses: [], orders: [], files: [], tiers: [], readyIds: [], downloads: [], messages: [], modules: [], modulesReady: false, contentIds: [], trash: [] });
   const [toast, setToast] = useState(null);
   const toastTimer = useRef();
 
@@ -43,7 +43,7 @@ export default function Admin() {
     if (!user) return router.replace("/login?next=/admin");
     const { data: admin } = await supabase.from("academy_admins").select("user_id").maybeSingle();
     if (!admin) return setState("denied");
-    const [c, l, pk, pc, o, cf, lt, rd, dl, sm, md, lc] = await Promise.all([
+    const [c, l, pk, pc, o, cf, lt, rd, dl, sm, md, lc, tr] = await Promise.all([
       supabase.from("academy_courses").select("*").order("created_at"),
       supabase.from("academy_lessons").select("*").order("position"),
       supabase.from("academy_packages").select("*").order("price_ngn"),
@@ -55,14 +55,16 @@ export default function Admin() {
       supabase.rpc("academy_download_report"),
       supabase.from("academy_support_messages").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.from("academy_modules").select("*").order("position"),
-      supabase.from("academy_lesson_content").select("lesson_id")
+      supabase.from("academy_lesson_content").select("lesson_id"),
+      supabase.from("academy_trash").select("id,kind,title,summary,deleted_at").order("deleted_at", { ascending: false })
     ]);
     setData({
       courses: c.data || [], lessons: l.data || [], packages: pk.data || [], pkgCourses: pc.data || [],
       orders: o.data || [], files: cf.data || [], tiers: lt.data || [], readyIds: rd.data || [], downloads: dl.data || [], messages: sm.data || [],
       // modules exist only after the modules migration has been applied; until then the admin simply hides the module tools
       modules: md.error ? [] : md.data || [], modulesReady: !md.error,
-      contentIds: lc.error ? [] : (lc.data || []).map((r) => r.lesson_id)
+      contentIds: lc.error ? [] : (lc.data || []).map((r) => r.lesson_id),
+      trash: tr.error ? [] : tr.data || []
     });
     setState("ok");
   }, [supabase, router]);
