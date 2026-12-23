@@ -4,7 +4,9 @@
 //   POST /webhook   (Paystack, HMAC-SHA512 signed)                 -> fulfils the order
 //   POST /claim     { reference }                                   -> verifies payment, returns a one-time login
 // Secrets: PAYSTACK_SECRET_KEY (required); SITE_URL (optional, defaults to https://aivid-aca.vercel.app).
+// Confirmation email (optional, skipped until set): RESEND_API_KEY, MAIL_FROM ("Name <no-reply@your-domain>"), SUPPORT_EMAIL, ADMIN_ALERT_EMAIL.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { buildConfirmation, buildAdminAlert, sendMail } from "./confirmation.ts";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false }
@@ -146,7 +148,41 @@ async function fulfil(reference: string) {
   const { error: fErr } = await sb.rpc("academy_fulfil_order", { p_reference: reference, p_user: userId, p_new_user: created });
   if (fErr) throw new HttpError(500, "Could not unlock your courses.");
   const { data: fresh } = await sb.from("academy_orders").select("*").eq("reference", reference).single();
+  // the receipt email can never hold up or break a payment
+  await sendConfirmation(fresh).catch((e) => console.error("confirmation email failed", e));
   return fresh;
+}
+
+// Emails the buyer a receipt and a welcome the first time an order is fulfilled (and tells the owner about the sale).
+async function sendConfirmation(order: any) {
+  const env = { apiKey: Deno.env.get("RESEND_API_KEY"), from: Deno.env.get("MAIL_FROM"), replyTo: Deno.env.get("SUPPORT_EMAIL") || "support@quickstark.tech" };
+  if (!env.apiKey || !env.from) return; // email is not set up yet: payments carry on as normal
+  // claim the right to send, so a retry or a second webhook never sends it twice
+  const { data: won } = await sb.from("academy_orders").update({ confirmation_sent_at: new Date().toISOString() })
+    .eq("id", order.id).is("confirmation_sent_at", null).select("id").maybeSingle();
+  if (!won) return;
+
+  const { data: buys } = await sb.from("academy_purchases").select("expires_at, viewing_days_allowed, academy_courses(title)").eq("order_id", order.id);
+  let planTitle = "Course";
+  if (order.kind === "package") {
+    const { data: pk } = await sb.from("academy_packages").select("title").eq("id", order.package_id).maybeSingle();
+    planTitle = pk?.title || "Plan";
+  } else if (buys?.[0]) planTitle = buys[0].academy_courses?.title || "Course";
+  const sale = {
+    name: order.full_name || "", email: order.email, reference: order.reference, planTitle, amountNgn: order.amount_ngn,
+    paidAt: order.paid_at || new Date().toISOString(),
+    items: (buys || []).map((b: any) => ({ title: b.academy_courses?.title || "Course", expires_at: b.expires_at, viewing_days_allowed: b.viewing_days_allowed })),
+    site: (Deno.env.get("SITE_URL") || "https://aivid-aca.vercel.app").replace(/\/$/, ""),
+    supportEmail: env.replyTo
+  };
+  const sent = await sendMail(buildConfirmation(sale), env);
+  if (!sent.ok) {
+    await sb.from("academy_orders").update({ confirmation_sent_at: null }).eq("id", order.id); // allow a later retry
+    console.error("confirmation email not sent:", sent.error);
+    return;
+  }
+  const alertTo = Deno.env.get("ADMIN_ALERT_EMAIL");
+  if (alertTo) await sendMail(buildAdminAlert(sale, alertTo), env);
 }
 
 async function hmacSha512Hex(secret: string, body: string) {
